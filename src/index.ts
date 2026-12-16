@@ -50,7 +50,7 @@ const args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
     help: "Dumps all known POI into crimbo26_poi_dump.tsv",
   }),
   farm: Args.string({
-    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until [defeat, less than 100 mp, no adventures]",
+    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) or guard tower (full name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until one of [defeat, less than 100 mp, no adventures]",
   }),
 });
 
@@ -288,7 +288,15 @@ class HellLabyrinth {
   }
 
   farmZone(search: string) {
-    const rooms = this.findZones(search).filter((room) => !this.isLocked(room));
+    const tower = this.getRooms().find(
+      (room) =>
+        // Tower POI
+        room[3] === 10 &&
+        this.getPoiName(room).toLowerCase().includes(search.toLowerCase()),
+    );
+    const rooms = tower
+      ? [tower]
+      : this.findZones(search).filter((room) => !this.isLocked(room));
 
     if (rooms.length !== 1) {
       printHtml(
@@ -302,7 +310,7 @@ class HellLabyrinth {
     const room = rooms[0];
 
     printHtml(
-      `Farming <font color="blue">${this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`,
+      `Farming <font color="blue">${tower ? this.getPoiName(room) : this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`,
     );
 
     setProperty("_lastCombatLost", "false");
@@ -320,7 +328,27 @@ class HellLabyrinth {
         );
       }
 
-      visitUrl(`crimbo26.php?action=adventure&pos=${this.getPos(room)}`, false);
+      // Farm farm farm
+      if (tower) {
+        visitUrl(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
+
+        if (!handlingChoice()) {
+          abort(
+            `The tower has stopped giving a choice, seems like you're done here.`,
+          );
+
+          return;
+        }
+
+        runChoice(1);
+        // Idk why. I too tired to remmeber why.
+        visitUrl("main.php");
+      } else {
+        visitUrl(
+          `crimbo26.php?action=adventure&pos=${this.getPos(room)}`,
+          false,
+        );
+      }
 
       if (currentRound() === 0) {
         abort("Adventured but didn't get a fight!");
