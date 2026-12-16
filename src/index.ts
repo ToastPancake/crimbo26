@@ -2,6 +2,7 @@ import {
   abort,
   appendBufferToFile,
   bufferToFile,
+  buy,
   cliExecute,
   currentRound,
   descToItem,
@@ -28,31 +29,39 @@ import { $skill, Macro } from "libram";
 import { ELEMENT_COLORS, ELEMENTS, WORDS } from "./data";
 import { Args } from "./GrimArgs";
 
-const args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
-  zone: Args.string({
-    help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
-  }),
-  targetpoi: Args.strings({
-    help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. 'hot gems'",
-    default: [
-      "Pile of Spooky Gems",
-      "Pile of Sleaze Gems",
-      "Pile of Cold Gems",
-      "Pile of Hot Gems",
-      "Pile of Stench Gems",
-    ],
-  }),
-  demonprice: Args.number({
-    help: "Max mall price of an item for 'A Sober Demon'",
-    default: 100,
-  }),
-  dump: Args.flag({
-    help: "Dumps all known POI into crimbo26_poi_dump.tsv",
-  }),
-  farm: Args.string({
-    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) or guard tower (full name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until one of [defeat, less than 100 mp, no adventures]",
-  }),
-});
+const args = Args.create(
+  "crimbo_26",
+  "A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbo26 dump' or set them to an option such as 'crimbo26 targetpoi=\"Sober Demon\"'. You can also set the preferences to set those options",
+  {
+    zone: Args.string({
+      help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
+    }),
+    targetpoi: Args.strings({
+      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. 'hot gems'",
+      default: [
+        "Pile of Spooky Gems",
+        "Pile of Sleaze Gems",
+        "Pile of Cold Gems",
+        "Pile of Hot Gems",
+        "Pile of Stench Gems",
+      ],
+    }),
+    demonprice: Args.number({
+      help: "Max mall price of an item for 'A Sober Demon'",
+      default: 100,
+    }),
+    demonbuy: Args.boolean({
+      help: "Use this flag to tell the script to buy the needed item for the demon",
+      default: false,
+    }),
+    dump: Args.flag({
+      help: "Dumps all known POI into crimbo26_poi_dump.tsv",
+    }),
+    farm: Args.string({
+      help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) or guard tower (full name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until one of [defeat, less than 100 mp, no adventures]",
+    }),
+  },
+);
 
 // Names taken from the raw
 // id, element + exits, code, proto id, name, gate tower, image
@@ -407,6 +416,15 @@ class HellLabyrinth {
     }
 
     if (itemAmount(item) === 0) {
+      if (args.demonbuy) {
+        const result = buy(item, 1);
+
+        if (result) {
+          print(`Demon wanted ${item} which you now have...`, "gray");
+          return true;
+        }
+      }
+
       print(`Demon wants ${item} but you don't have any, skipping`, "gray");
 
       return false;
@@ -448,6 +466,10 @@ class HellLabyrinth {
       this.getPoiName(room) !== "A Sober Demon" ||
       this.shouldFeedDemon(page, room)
     ) {
+      // Try get back into the choice?
+      if (!handlingChoice()) {
+        visitUrl(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
+      }
       runChoice(1);
     }
 
