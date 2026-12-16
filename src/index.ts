@@ -8,8 +8,8 @@ import {
   fileToBuffer,
   getProperty,
   handlingChoice,
-  itemAmount,
   historicalPrice,
+  itemAmount,
   myAdventures,
   myHp,
   myMaxhp,
@@ -24,15 +24,12 @@ import {
 } from "kolmafia";
 import { $skill, Macro } from "libram";
 
-import { Args } from "./GrimArgs";
 import { ELEMENTS, WORDS } from "./data";
+import { Args } from "./GrimArgs";
 
 const args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
   zone: Args.string({
     help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
-  }),
-  farm: Args.string({
-    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until [defeat, less than 100 mp, no adventures]",
   }),
   targetpoi: Args.strings({
     help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. 'hot gems'",
@@ -50,6 +47,9 @@ const args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
   }),
   dump: Args.flag({
     help: "Dumps all known POI into crimbo26_poi_dump.tsv",
+  }),
+  farm: Args.string({
+    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until [defeat, less than 100 mp, no adventures]",
   }),
 });
 
