@@ -3809,7 +3809,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     );
     if (!(0, import_kolmafia6.handlingChoice)()) {
       (0, import_kolmafia6.print)(
-        `No choice at ${this.getPos(room)}? ${(0, import_kolmafia6.myAdventures)() <= 0 ? `You're out of adventures.` : `You likely failed a res test.`}`,
+        `No choice at ${this.getPos(room)}? ${(0, import_kolmafia6.myAdventures)() <= 0 ? `You're out of adventures.` : `You likely failed the ${ELEMENTS[room[1] & 7]} resistance test.`}`,
         "red"
       );
     } else if (this.getPoiName(room) !== "A Sober Demon" || this.shouldFeedDemon(page, room)) {
