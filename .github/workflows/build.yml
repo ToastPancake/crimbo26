@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+      - if: github.event_name == 'push'
+        run: |
+          git config user.name "Build Script"
+          git config user.email "<>"
+          git fetch --all
+          git switch release || git switch --orphan release
+          rm -rf scripts/
+          mv built/scripts scripts
+          git add scripts/
+          if ! git diff --cached --quiet; then
+            git commit -m "Build Mafia files for commit $GITHUB_SHA"
+            git push origin release
+          fi

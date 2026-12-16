@@ -1,0 +1,509 @@
+import {
+  abort,
+  appendBufferToFile,
+  bufferToFile,
+  cliExecute,
+  currentRound,
+  descToItem,
+  fileToBuffer,
+  getProperty,
+  handlingChoice,
+  itemAmount,
+  historicalPrice,
+  myAdventures,
+  myHp,
+  myMaxhp,
+  myMp,
+  print,
+  printHtml,
+  runChoice,
+  sessionStorage,
+  setProperty,
+  useSkill,
+  visitUrl,
+} from "kolmafia";
+import { $skill, Macro } from "libram";
+
+import { Args } from "./GrimArgs";
+import { ELEMENTS, WORDS } from "./data";
+
+const args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
+  zone: Args.string({
+    help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
+  }),
+  farm: Args.string({
+    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until [defeat, less than 100 mp, no adventures]",
+  }),
+  targetpoi: Args.strings({
+    help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. 'hot gems'",
+    default: [
+      "Pile of Spooky Gems",
+      "Pile of Sleaze Gems",
+      "Pile of Cold Gems",
+      "Pile of Hot Gems",
+      "Pile of Stench Gems",
+    ],
+  }),
+  demonprice: Args.number({
+    help: "Max mall price of an item for 'A Sober Demon'",
+    default: 100,
+  }),
+  dump: Args.flag({
+    help: "Dumps all known POI into crimbo26_poi_dump.tsv",
+  }),
+});
+
+// Names taken from the raw
+// id, element + exits, code, proto id, name, gate tower, image
+type MapRoom = [number, number, number, number, string, number, string];
+
+const POI_TYPES = [
+  "",
+  "???",
+  "Meat Mound",
+  "Gem Vein",
+  "Damned Elf",
+  "Sober Demon",
+  "Tear in the World",
+  "Pile of Gems",
+  "Whiteboard",
+  "Cardboard Box",
+  "Guard Tower",
+  "???", // Not seen yet
+  "Dig Reward", // Not seen yet, but exists?
+  "Giant Vein of Gems",
+  "Accursed Oven",
+  "Tub",
+  "Helletype Terminal",
+];
+
+class HellLabyrinth {
+  roomsFile = "crimbo26_rooms.txt";
+  stateFile = "crimbo26_state.json";
+  rooms: Map<number, MapRoom> = new Map();
+  // Basically meta about what rooms there are, we don't presume to know everything
+  protos: { [id: string]: { n: string } } = {};
+  towers: { [id: string]: [number, number] } = {};
+  used: number[] = [];
+  // Basically index
+  seq = 0;
+
+  loadRooms() {
+    // Takes roughly 41ms for me to load, not bad enough to fuss.
+    // Otherwise, ideas would be to chunk it every so often
+    for (const line of fileToBuffer(this.roomsFile).split("\n")) {
+      if (line === "") {
+        continue;
+      }
+
+      const room: MapRoom = JSON.parse(line);
+
+      this.rooms.set(room[0], room);
+    }
+
+    const state = fileToBuffer(this.stateFile);
+
+    if (state !== "") {
+      const json = JSON.parse(state);
+
+      this.seq = json.seq;
+      this.protos = json.protos;
+    }
+  }
+
+  updateRooms() {
+    let more = true;
+
+    while (more) {
+      const json = JSON.parse(
+        visitUrl(`crimbo26.php?action=updates&since=${this.seq}`, false),
+      );
+      let newLines = "";
+
+      for (const room of json.rooms) {
+        this.rooms.set(room[0], room);
+        newLines += `${JSON.stringify(room)}\n`;
+      }
+
+      appendBufferToFile(newLines, this.roomsFile);
+
+      // Updates meta
+      Object.assign(this.protos, json.protos);
+
+      this.seq = json.seq;
+      this.towers = json.towers;
+      this.used = [...json.spent, ...json.towersused];
+      more = json.more;
+
+      bufferToFile(
+        JSON.stringify({ seq: this.seq, protos: this.protos }),
+        this.stateFile,
+      );
+    }
+  }
+
+  getRooms(): MapRoom[] {
+    const rooms = [...this.rooms.values()];
+
+    // Furthest out first, so that we try the highest rewards first, before getting the lower
+    rooms.sort((a, b) => {
+      return this.getX(b) + this.getY(b) - (this.getX(a) + this.getY(a));
+    });
+
+    return rooms;
+  }
+
+  getX(room: MapRoom): number {
+    return (room[0] % 1333) - 666;
+  }
+
+  getY(room: MapRoom): number {
+    return Math.floor(room[0] / 1333) - 666;
+  }
+
+  /**
+   * Cords of the room for url requests
+   */
+  getPos(room: MapRoom): string {
+    return `${this.getX(room)},${this.getY(room)}`;
+  }
+
+  // Taken from c26code() on the map
+  getCode(room: MapRoom): string {
+    const n = room[2];
+
+    return String.fromCharCode(
+      97 + Math.floor(n / 676),
+      97 + (Math.floor(n / 26) % 26),
+      97 + (n % 26),
+    );
+  }
+
+  getZoneName(room: MapRoom): string {
+    const element = ELEMENTS[room[1] & 7];
+    const n = room[2];
+    const words = [
+      WORDS[`${element}_1`][Math.floor(n / 676)],
+      WORDS[`${element}_2`][Math.floor(n / 26) % 26],
+      WORDS["all_3"][n % 26],
+    ];
+    let name = "The";
+
+    for (const word of words) {
+      name += ` ${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+    }
+
+    return name;
+  }
+
+  getExits(room: MapRoom): string {
+    const exits = room[1] >> 3;
+
+    return ["n", "e", "s", "w"].filter((_, i) => exits & (1 << i)).join(",");
+  }
+
+  getPoiName(room: MapRoom): string {
+    if (room[3] === 0) {
+      return "";
+    }
+
+    return room[4] || this.protos[room[3]]?.n || "";
+  }
+
+  /**
+   * Unknown if locked is a thing we see, no towers existed at this time
+   */
+  isLocked(room: MapRoom): boolean {
+    let tower = room[5];
+
+    while (tower && this.towers[tower]) {
+      if (!this.towers[tower][1]) {
+        return true;
+      }
+
+      tower = this.towers[tower][0];
+    }
+
+    return false;
+  }
+
+  isUsed(room: MapRoom): boolean {
+    return this.used.includes(room[0]);
+  }
+
+  findZones(search: string): MapRoom[] {
+    search = search.toLowerCase();
+
+    // If more than 3 chars, look for full name, not initials
+    if (search.length > 3) {
+      return this.getRooms().filter((room) =>
+        this.getZoneName(room).toLowerCase().includes(search),
+      );
+    }
+
+    return this.getRooms().filter((room) => {
+      const letters = this.getCode(room).split("");
+
+      for (const letter of search.split("")) {
+        if (letter === "*") {
+          continue;
+        }
+
+        const index = letters.indexOf(letter);
+
+        if (index < 0) {
+          return false;
+        }
+
+        letters.splice(index, 1);
+      }
+
+      return true;
+    });
+  }
+
+  printZones(search: string) {
+    const rooms = this.findZones(search);
+
+    if (rooms.length === 0) {
+      printHtml(
+        `<font color="red">Couldn't find any zones for ${search}</font>`,
+      );
+
+      return;
+    }
+
+    // Rooms already sorted earlier.
+    for (const room of rooms) {
+      let line = `<font color="blue">${this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`;
+
+      // Not sure if this does anything, but it exists in the page. Might be internal data we never see as anything but false
+      if (this.isLocked(room)) {
+        line += ` <font color="red">(locked)</font>`;
+      }
+
+      printHtml(line);
+    }
+  }
+
+  farmZone(search: string) {
+    const rooms = this.findZones(search).filter((room) => !this.isLocked(room));
+
+    if (rooms.length !== 1) {
+      printHtml(
+        `<font color="red">Found ${rooms.length} unlocked zones for ${search}, need exactly one to farm</font>`,
+      );
+      this.printZones(search);
+
+      return;
+    }
+
+    const room = rooms[0];
+
+    printHtml(
+      `Farming <font color="blue">${this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`,
+    );
+
+    setProperty("_lastCombatLost", "false");
+
+    while (
+      getProperty("_lastCombatLost") !== "true" &&
+      myAdventures() > 0 &&
+      myMp() > 100 // If I run out of MP, I have issues
+    ) {
+      // Always heal to full
+      if (myHp() < myMaxhp()) {
+        useSkill(
+          $skill`Cannelloni Cocoon`,
+          Math.ceil((myMaxhp() - myHp()) / 1000),
+        );
+      }
+
+      visitUrl(`crimbo26.php?action=adventure&pos=${this.getPos(room)}`, false);
+
+      if (currentRound() === 0) {
+        abort("Adventured but didn't get a fight!");
+      }
+
+      Macro.skill($skill`Saucegeyser`)
+        .repeat()
+        .submit();
+    }
+  }
+
+  shouldFeedDemon(page: string, room: MapRoom): boolean {
+    // TODO Maybe cache the item
+    const match = page.match(/descitem\((\d+)\)/);
+
+    if (sessionStorage.getItem("checkedMall") !== "true") {
+      sessionStorage.setItem("checkedmall", "true");
+      cliExecute("mallcheck");
+    }
+
+    if (!match) {
+      print(
+        `Couldn't figure out what the demon at ${this.getPos(room)} wants`,
+        "red",
+      );
+
+      return false;
+    }
+
+    const item = descToItem(match[1]);
+
+    if (historicalPrice(item) > args.demonprice) {
+      print(
+        `Demon wants ${item} but that's ${historicalPrice(item)} meat, skipping`,
+        "gray",
+      );
+
+      return false;
+    }
+
+    if (itemAmount(item) === 0) {
+      print(`Demon wants ${item} but you don't have any, skipping`, "gray");
+
+      return false;
+    }
+
+    return true;
+  }
+
+  visitPoi(room: MapRoom) {
+    const page = visitUrl(
+      `crimbo26.php?action=poi&pos=${this.getPos(room)}`,
+      false,
+    );
+
+    if (!handlingChoice()) {
+      print(
+        `No choice at ${this.getPos(room)}? ${myAdventures() <= 0 ? `You're out of adventures.` : `You likely failed a res test.`}`,
+        "red",
+      );
+    } else if (
+      this.getPoiName(room) !== "A Sober Demon" ||
+      this.shouldFeedDemon(page, room)
+    ) {
+      runChoice(1);
+    }
+
+    visitUrl("crimbo26.php?action=leave", false);
+  }
+
+  visitPois(targets: string[]) {
+    const poiNames = [
+      ...new Set(this.getRooms().map((room) => this.getPoiName(room))),
+    ].filter((poi) => poi !== "");
+    const wanted: string[] = [];
+    let failed = false;
+
+    for (const target of targets) {
+      const search = ` ${target.toLowerCase().trim()} `;
+      // Require full word match, dumb but works
+      const matches = poiNames.filter((poi) =>
+        ` ${poi.toLowerCase()} `.includes(search),
+      );
+
+      // Exactly one match, don't let "gem" get everything
+      if (matches.length === 1) {
+        wanted.push(matches[0]);
+
+        continue;
+      }
+
+      failed = true;
+
+      if (matches.length === 0) {
+        print(`Don't know the POI: ${target}`, "red");
+      } else {
+        print(
+          `'${target}' matches too many POIs: ${matches.join(", ")}`,
+          "red",
+        );
+      }
+    }
+
+    if (failed) {
+      print(
+        `<font color="purple">Valid POIs are: ${poiNames
+          .sort()
+          .map((s) => `<font color="green">${s}</font>`)
+          .join(", ")}</font>`,
+      );
+
+      return;
+    }
+
+    for (const room of this.getRooms()) {
+      if (!wanted.includes(this.getPoiName(room))) {
+        continue;
+      }
+
+      if (this.isUsed(room) || this.isLocked(room)) {
+        continue;
+      }
+
+      if (myAdventures() <= 0) {
+        abort(`Not continuing, you're out of adventures.`);
+      }
+
+      this.visitPoi(room);
+    }
+  }
+
+  dumpRooms() {
+    const lines = [
+      "# gateTower: id of the guard tower blocking this room",
+      "# locked: a guard tower is still blocking it",
+      "# used: you already did this POI",
+      "id\tx\ty\telement\texits\tzone\tpoiType\tpoiName\tgateTower\tlocked\tused\timage",
+    ];
+
+    for (const room of this.getRooms()) {
+      const fields = [
+        room[0],
+        this.getX(room),
+        this.getY(room),
+        ELEMENTS[room[1] & 7],
+        this.getExits(room),
+        this.getZoneName(room).replace(/^The /, ""),
+        room[3] === 0 ? "" : POI_TYPES[room[3]] || room[3],
+        this.getPoiName(room),
+        room[5],
+        this.isLocked(room),
+        this.isUsed(room),
+        room[6],
+      ];
+
+      lines.push(fields.join("\t"));
+    }
+
+    bufferToFile(`${lines.join("\n")}\n`, "crimbo26_poi_dump.tsv");
+    print(`Dumped ${this.rooms.size} rooms to crimbo26_poi_dump.tsv`, "blue");
+  }
+}
+
+export function main(argString: string = "") {
+  Args.fill(args, argString);
+
+  if (args.help) {
+    Args.showHelp(args);
+
+    return;
+  }
+
+  const labyrinth = new HellLabyrinth();
+
+  labyrinth.loadRooms();
+  labyrinth.updateRooms();
+
+  if (args.dump) {
+    labyrinth.dumpRooms();
+  } else if (args.zone) {
+    labyrinth.printZones(args.zone);
+  } else if (args.farm) {
+    labyrinth.farmZone(args.farm);
+  } else {
+    labyrinth.visitPois(args.targetpoi);
+  }
+}
