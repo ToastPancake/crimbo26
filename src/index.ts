@@ -15,6 +15,7 @@ import {
   myHp,
   myMaxhp,
   myMp,
+  myTurncount,
   numericModifier,
   print,
   printHtml,
@@ -53,6 +54,9 @@ const args = Args.create(
     demonbuy: Args.boolean({
       help: "Use this flag to tell the script to buy the needed item for the demon",
       default: false,
+    }),
+    turns: Args.number({
+      help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set",
     }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv",
@@ -95,6 +99,8 @@ class HellLabyrinth {
   protos: { [id: string]: { n: string } } = {};
   towers: { [id: string]: [number, number] } = {};
   used: number[] = [];
+  stopAtTurn = Infinity; // Really need to use this more often, -1 is messy
+  keepAdvs = 0; // Presumably, they don't want to continue when they're out of advs
   // Basically index
   seq = 0;
 
@@ -343,6 +349,9 @@ class HellLabyrinth {
       } else if (myAdventures() === 0) {
         print("Out of advs", "red");
         return;
+      } else if (this.reachedTurnLimit()) {
+        print(`Reached turn limit of ${args.turns}`, "red");
+        return;
       } else if (myMp() <= 100) {
         print("Out of MP", "red");
         return;
@@ -362,15 +371,16 @@ class HellLabyrinth {
         visitUrl(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
 
         if (!handlingChoice()) {
-          abort(
+          print(
             `The tower has stopped giving a choice, seems like you're done here.`,
+            "red",
           );
 
           return;
         }
 
         runChoice(1);
-        // Idk why. I too tired to remmeber why.
+        // Idk why this is needed, we can't seem to visit fight.php directly, don't recall what's going on
         visitUrl("main.php");
       } else {
         visitUrl(
@@ -387,6 +397,10 @@ class HellLabyrinth {
         .repeat()
         .submit();
     }
+  }
+
+  reachedTurnLimit(): boolean {
+    return myTurncount() >= this.stopAtTurn || myAdventures() <= this.keepAdvs;
   }
 
   shouldFeedDemon(page: string, room: MapRoom): boolean {
@@ -540,7 +554,13 @@ class HellLabyrinth {
       }
 
       if (myAdventures() <= 0) {
-        abort(`Not continuing, you're out of adventures.`);
+        print(`Not continuing, you're out of adventures.`, "red");
+        return;
+      }
+
+      if (this.reachedTurnLimit()) {
+        print(`Reached turn limit of ${args.turns}`, "blue");
+        return;
       }
 
       this.visitPoi(room);
@@ -592,6 +612,12 @@ export function main(argString: string = "") {
 
   labyrinth.loadRooms();
   labyrinth.updateRooms();
+
+  if (args.turns !== undefined && args.turns < 0) {
+    labyrinth.keepAdvs = -args.turns;
+  } else if (args.turns !== undefined) {
+    labyrinth.stopAtTurn = myTurncount() + args.turns;
+  }
 
   if (args.dump) {
     labyrinth.dumpRooms();
