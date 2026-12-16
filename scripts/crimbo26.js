@@ -3555,6 +3555,9 @@ var args = Args.create(
       help: "Use this flag to tell the script to buy the needed item for the demon",
       default: false
     }),
+    turns: Args.number({
+      help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set"
+    }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv"
     }),
@@ -3613,6 +3616,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       "used",
       []
     );
+    _defineProperty4(
+      this,
+      "stopAtTurn",
+      Infinity
+    );
+    _defineProperty4(this, "keepAdvs", 0);
     _defineProperty4(this, "seq", 0);
   }
   return _createClass4(HellLabyrinth2, [{ key: "loadRooms", value: function loadRooms() {
@@ -3828,6 +3837,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       } else if ((0, import_kolmafia6.myAdventures)() === 0) {
         (0, import_kolmafia6.print)("Out of advs", "red");
         return;
+      } else if (this.reachedTurnLimit()) {
+        (0, import_kolmafia6.print)(`Reached turn limit of ${args.turns}`, "red");
+        return;
       } else if ((0, import_kolmafia6.myMp)() <= 100) {
         (0, import_kolmafia6.print)("Out of MP", "red");
         return;
@@ -3841,8 +3853,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       if (tower) {
         (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
         if (!(0, import_kolmafia6.handlingChoice)()) {
-          (0, import_kolmafia6.abort)(
-            `The tower has stopped giving a choice, seems like you're done here.`
+          (0, import_kolmafia6.print)(
+            `The tower has stopped giving a choice, seems like you're done here.`,
+            "red"
           );
           return;
         }
@@ -3859,6 +3872,8 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       }
       Macro.skill($skill`Saucegeyser`).repeat().submit();
     }
+  } }, { key: "reachedTurnLimit", value: function reachedTurnLimit() {
+    return (0, import_kolmafia6.myTurncount)() >= this.stopAtTurn || (0, import_kolmafia6.myAdventures)() <= this.keepAdvs;
   } }, { key: "shouldFeedDemon", value: function shouldFeedDemon(page, room) {
     var match = page.match(/descitem\((\d+)\)/);
     if (import_kolmafia6.sessionStorage.getItem("checkedMall") !== "true") {
@@ -3986,7 +4001,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           continue;
         }
         if ((0, import_kolmafia6.myAdventures)() <= 0) {
-          (0, import_kolmafia6.abort)(`Not continuing, you're out of adventures.`);
+          (0, import_kolmafia6.print)(`Not continuing, you're out of adventures.`, "red");
+          return;
+        }
+        if (this.reachedTurnLimit()) {
+          (0, import_kolmafia6.print)(`Reached turn limit of ${args.turns}`, "blue");
+          return;
         }
         this.visitPoi(room);
       }
@@ -4044,6 +4064,11 @@ function main() {
   var labyrinth = new HellLabyrinth();
   labyrinth.loadRooms();
   labyrinth.updateRooms();
+  if (args.turns !== void 0 && args.turns < 0) {
+    labyrinth.keepAdvs = -args.turns;
+  } else if (args.turns !== void 0) {
+    labyrinth.stopAtTurn = (0, import_kolmafia6.myTurncount)() + args.turns;
+  }
   if (args.dump) {
     labyrinth.dumpRooms();
   } else if (args.zone) {
