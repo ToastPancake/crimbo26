@@ -3662,8 +3662,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       (0, import_kolmafia6.appendBufferToFile)(newLines, this.roomsFile);
       Object.assign(this.protos, json.protos);
       this.seq = json.seq;
-      this.towers = json.towers;
-      this.used = [].concat(_toConsumableArray4(json.spent), _toConsumableArray4(json.towersused));
+      this.towers = json.towers ?? this.towers;
+      if (json.spent || json.towersused) {
+        this.used = [].concat(_toConsumableArray4(json.spent ?? []), _toConsumableArray4(json.towersused ?? []));
+      }
       more = json.more;
       (0, import_kolmafia6.bufferToFile)(
         JSON.stringify({ seq: this.seq, protos: this.protos }),
