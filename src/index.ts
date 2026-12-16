@@ -488,10 +488,13 @@ class HellLabyrinth {
     }
 
     if (failed) {
-      print(
+      printHtml(
         `<font color="purple">Valid POIs are: ${poiNames
           .sort()
-          .map((s) => `<font color="green">${s}</font>`)
+          .map(
+            (s, ind) =>
+              `<font color="${ind % 2 === 0 ? "darkgreen" : "lightgreen"}">${s}</font>`,
+          )
           .join(", ")}</font>`,
       );
 
