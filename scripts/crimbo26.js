@@ -3944,8 +3944,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       _iterator5.f();
     }
     if (failed) {
-      (0, import_kolmafia6.print)(
-        `<font color="purple">Valid POIs are: ${poiNames.sort().map((s) => `<font color="green">${s}</font>`).join(", ")}</font>`
+      (0, import_kolmafia6.printHtml)(
+        `<font color="purple">Valid POIs are: ${poiNames.sort().map(
+          (s, ind) => `<font color="${ind % 2 === 0 ? "darkgreen" : "lightgreen"}">${s}</font>`
+        ).join(", ")}</font>`
       );
       return;
     }
