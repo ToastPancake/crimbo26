@@ -3552,7 +3552,7 @@ var args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
     help: "Dumps all known POI into crimbo26_poi_dump.tsv"
   }),
   farm: Args.string({
-    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until [defeat, less than 100 mp, no adventures]"
+    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) or guard tower (full name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until one of [defeat, less than 100 mp, no adventures]"
   })
 });
 var POI_TYPES = [
@@ -3786,7 +3786,13 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       _iterator4.f();
     }
   } }, { key: "farmZone", value: function farmZone(search) {
-    var rooms = this.findZones(search).filter((room2) => !this.isLocked(room2));
+    var tower = this.getRooms().find(
+      (room2) => (
+        // Tower POI
+        room2[3] === 10 && this.getPoiName(room2).toLowerCase().includes(search.toLowerCase())
+      )
+    );
+    var rooms = tower ? [tower] : this.findZones(search).filter((room2) => !this.isLocked(room2));
     if (rooms.length !== 1) {
       (0, import_kolmafia6.printHtml)(
         `<font color="red">Found ${rooms.length} unlocked zones for ${search}, need exactly one to farm</font>`
@@ -3796,7 +3802,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     }
     var room = rooms[0];
     (0, import_kolmafia6.printHtml)(
-      `Farming <font color="blue">${this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`
+      `Farming <font color="blue">${tower ? this.getPoiName(room) : this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`
     );
     (0, import_kolmafia6.setProperty)("_lastCombatLost", "false");
     while ((0, import_kolmafia6.getProperty)("_lastCombatLost") !== "true" && (0, import_kolmafia6.myAdventures)() > 0 && (0, import_kolmafia6.myMp)() > 100) {
@@ -3806,7 +3812,22 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           Math.ceil(((0, import_kolmafia6.myMaxhp)() - (0, import_kolmafia6.myHp)()) / 1e3)
         );
       }
-      (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=adventure&pos=${this.getPos(room)}`, false);
+      if (tower) {
+        (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
+        if (!(0, import_kolmafia6.handlingChoice)()) {
+          (0, import_kolmafia6.abort)(
+            `The tower has stopped giving a choice, seems like you're done here.`
+          );
+          return;
+        }
+        (0, import_kolmafia6.runChoice)(1);
+        (0, import_kolmafia6.visitUrl)("main.php");
+      } else {
+        (0, import_kolmafia6.visitUrl)(
+          `crimbo26.php?action=adventure&pos=${this.getPos(room)}`,
+          false
+        );
+      }
       if ((0, import_kolmafia6.currentRound)() === 0) {
         (0, import_kolmafia6.abort)("Adventured but didn't get a fight!");
       }
