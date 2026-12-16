@@ -2123,6 +2123,14 @@ var ELEMENTS = [
   "spooky",
   "sleaze"
 ];
+var ELEMENT_COLORS = {
+  physical: "gray",
+  hot: "red",
+  cold: "cyan",
+  stench: "green",
+  spooky: "gray",
+  sleaze: "purple"
+};
 var WORDS = {
   all_3: [
     "abattoir",
@@ -3409,6 +3417,34 @@ var CommandParser = /* @__PURE__ */ (function() {
 })();
 
 // src/index.ts
+function _slicedToArray3(r, e) {
+  return _iterableToArrayLimit3(r, e) || _unsupportedIterableToArray6(r, e) || _nonIterableRest3();
+}
+function _nonIterableRest3() {
+  throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+}
+function _iterableToArrayLimit3(r, l) {
+  var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+  if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r;
+  if (null != t) {
+    var e, n, i, a, o = [], u = true, f = false;
+    try {
+      if (i = (t = t.call(r)).next, 0 === l) {
+        if (Object(t) !== t) return;
+        u = false;
+      } else for (; !(u = (e = i.call(t)).done) && (o.push(e.value), o.length !== l); u = true) ;
+    } catch (r2) {
+      f = true, n = r2;
+    } finally {
+      try {
+        if (!u && null != (a = t.return) && (a = a.call(t), Object(a) !== a)) return;
+      } finally {
+        if (f) throw n;
+      }
+    }
+    return o;
+  }
+}
 function _toConsumableArray4(r) {
   var a = _iterableToArray4(r);
   return a === r ? _arrayLikeToArray6(r) : a || _unsupportedIterableToArray6(r) || _nonIterableSpread4();
@@ -3808,10 +3844,26 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       false
     );
     if (!(0, import_kolmafia6.handlingChoice)()) {
-      (0, import_kolmafia6.print)(
-        `No choice at ${this.getPos(room)}? ${(0, import_kolmafia6.myAdventures)() <= 0 ? `You're out of adventures.` : `You likely failed the ${ELEMENTS[room[1] & 7]} resistance test.`}`,
-        "red"
-      );
+      var requires = page.match(/\((requires \d+ [a-zA-Z ]+)\)/);
+      var name = this.getPoiName(room).replace(/^(A|An|The) /, "");
+      var reason = `No choice at ${this.getPos(room)}? You likely failed a ${ELEMENTS[room[1] & 7]} resistance test.`;
+      if (requires) {
+        reason = `The <font color="${ELEMENT_COLORS[ELEMENTS[room[1] & 7]]}">${name}</font> at ${this.getPos(room)} ${requires[1]}`;
+      } else if ((0, import_kolmafia6.myAdventures)() <= 0) {
+        reason = `${name} has no choice at ${this.getPos(room)}, <font color="red">NOTE: You're out of adventures.</font>`;
+      }
+      var _loop = function _loop2() {
+        var _Object$entries$_i = _slicedToArray3(_Object$entries[_i2], 2), element = _Object$entries$_i[0], color = _Object$entries$_i[1];
+        var modifier = `${element.charAt(0).toUpperCase()}${element.slice(1)} Resistance`;
+        reason = reason.replace(
+          new RegExp(`(\\d+ )?${element} resistance`, "g"),
+          (text) => `<font color="${color}">${text}</font> (You have ${(0, import_kolmafia6.numericModifier)(modifier)})`
+        );
+      };
+      for (var _i2 = 0, _Object$entries = Object.entries(ELEMENT_COLORS); _i2 < _Object$entries.length; _i2++) {
+        _loop();
+      }
+      (0, import_kolmafia6.printHtml)(reason);
     } else if (this.getPoiName(room) !== "A Sober Demon" || this.shouldFeedDemon(page, room)) {
       (0, import_kolmafia6.runChoice)(1);
     }
@@ -3826,7 +3878,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       targets
     ), _step5;
     try {
-      var _loop = function _loop2() {
+      var _loop2 = function _loop22() {
         var target = _step5.value;
         var search = ` ${target.toLowerCase().trim()} `;
         var matches = poiNames.filter(
@@ -3847,7 +3899,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         }
       };
       for (_iterator5.s(); !(_step5 = _iterator5.n()).done; ) {
-        if (_loop()) continue;
+        if (_loop2()) continue;
       }
     } catch (err) {
       _iterator5.e(err);
