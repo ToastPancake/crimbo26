@@ -3733,6 +3733,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     return this.used.includes(room[0]);
   } }, { key: "findZones", value: function findZones(search) {
     search = search.toLowerCase();
+    var posSearch = this.getRooms().filter(
+      (room) => this.getPos(room) === search
+    );
+    if (posSearch.length) {
+      return posSearch;
+    }
     if (search.length > 3) {
       return this.getRooms().filter(
         (room) => this.getZoneName(room).toLowerCase().includes(search)
@@ -3789,7 +3795,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     var tower = this.getRooms().find(
       (room2) => (
         // Tower POI
-        room2[3] === 10 && this.getPoiName(room2).toLowerCase().includes(search.toLowerCase())
+        room2[3] === 10 && (this.getPos(room2) === search || this.getPoiName(room2).toLowerCase().includes(search.toLowerCase()))
       )
     );
     var rooms = tower ? [tower] : this.findZones(search).filter((room2) => !this.isLocked(room2));
@@ -3805,7 +3811,17 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       `Farming <font color="blue">${tower ? this.getPoiName(room) : this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`
     );
     (0, import_kolmafia6.setProperty)("_lastCombatLost", "false");
-    while ((0, import_kolmafia6.getProperty)("_lastCombatLost") !== "true" && (0, import_kolmafia6.myAdventures)() > 0 && (0, import_kolmafia6.myMp)() > 100) {
+    while (true) {
+      if ((0, import_kolmafia6.getProperty)("_lastCombatLost") === "true") {
+        (0, import_kolmafia6.print)("Lost last combat", "red");
+        return;
+      } else if ((0, import_kolmafia6.myAdventures)() === 0) {
+        (0, import_kolmafia6.print)("Out of advs", "red");
+        return;
+      } else if ((0, import_kolmafia6.myMp)() <= 100) {
+        (0, import_kolmafia6.print)("Out of MP", "red");
+        return;
+      }
       if ((0, import_kolmafia6.myHp)() < (0, import_kolmafia6.myMaxhp)()) {
         (0, import_kolmafia6.useSkill)(
           $skill`Cannelloni Cocoon`,
