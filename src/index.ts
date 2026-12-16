@@ -235,6 +235,14 @@ class HellLabyrinth {
   findZones(search: string): MapRoom[] {
     search = search.toLowerCase();
 
+    const posSearch = this.getRooms().filter(
+      (room) => this.getPos(room) === search,
+    );
+
+    if (posSearch.length) {
+      return posSearch;
+    }
+
     // If more than 3 chars, look for full name, not initials
     if (search.length > 3) {
       return this.getRooms().filter((room) =>
@@ -292,7 +300,8 @@ class HellLabyrinth {
       (room) =>
         // Tower POI
         room[3] === 10 &&
-        this.getPoiName(room).toLowerCase().includes(search.toLowerCase()),
+        (this.getPos(room) === search ||
+          this.getPoiName(room).toLowerCase().includes(search.toLowerCase())),
     );
     const rooms = tower
       ? [tower]
