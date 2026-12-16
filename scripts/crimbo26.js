@@ -3530,31 +3530,39 @@ function _toPrimitive4(t, e) {
   for (var i, o, r = _toPrimitive4.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
   throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
 }
-var args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
-  zone: Args.string({
-    help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name"
-  }),
-  targetpoi: Args.strings({
-    help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. 'hot gems'",
-    default: [
-      "Pile of Spooky Gems",
-      "Pile of Sleaze Gems",
-      "Pile of Cold Gems",
-      "Pile of Hot Gems",
-      "Pile of Stench Gems"
-    ]
-  }),
-  demonprice: Args.number({
-    help: "Max mall price of an item for 'A Sober Demon'",
-    default: 100
-  }),
-  dump: Args.flag({
-    help: "Dumps all known POI into crimbo26_poi_dump.tsv"
-  }),
-  farm: Args.string({
-    help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) or guard tower (full name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until one of [defeat, less than 100 mp, no adventures]"
-  })
-});
+var args = Args.create(
+  "crimbo_26",
+  `A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbo26 dump' or set them to an option such as 'crimbo26 targetpoi="Sober Demon"'. You can also set the preferences to set those options`,
+  {
+    zone: Args.string({
+      help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name"
+    }),
+    targetpoi: Args.strings({
+      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. 'hot gems'",
+      default: [
+        "Pile of Spooky Gems",
+        "Pile of Sleaze Gems",
+        "Pile of Cold Gems",
+        "Pile of Hot Gems",
+        "Pile of Stench Gems"
+      ]
+    }),
+    demonprice: Args.number({
+      help: "Max mall price of an item for 'A Sober Demon'",
+      default: 100
+    }),
+    demonbuy: Args.boolean({
+      help: "Use this flag to tell the script to buy the needed item for the demon",
+      default: false
+    }),
+    dump: Args.flag({
+      help: "Dumps all known POI into crimbo26_poi_dump.tsv"
+    }),
+    farm: Args.string({
+      help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) or guard tower (full name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until one of [defeat, less than 100 mp, no adventures]"
+    })
+  }
+);
 var POI_TYPES = [
   "",
   "???",
@@ -3871,6 +3879,13 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       return false;
     }
     if ((0, import_kolmafia6.itemAmount)(item) === 0) {
+      if (args.demonbuy) {
+        var result = (0, import_kolmafia6.buy)(item, 1);
+        if (result) {
+          (0, import_kolmafia6.print)(`Demon wanted ${item} which you now have...`, "gray");
+          return true;
+        }
+      }
       (0, import_kolmafia6.print)(`Demon wants ${item} but you don't have any, skipping`, "gray");
       return false;
     }
@@ -3902,6 +3917,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       }
       (0, import_kolmafia6.printHtml)(reason);
     } else if (this.getPoiName(room) !== "A Sober Demon" || this.shouldFeedDemon(page, room)) {
+      if (!(0, import_kolmafia6.handlingChoice)()) {
+        (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
+      }
       (0, import_kolmafia6.runChoice)(1);
     }
     (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
