@@ -3907,7 +3907,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
   } }, { key: "visitPois", value: function visitPois(targets) {
     var poiNames = _toConsumableArray4(
-      new Set(this.getRooms().map((room2) => this.getPoiName(room2)))
+      new Set(
+        this.getRooms().filter((room2) => room2[3] !== 10).map((room2) => this.getPoiName(room2))
+      )
     ).filter((poi) => poi !== "");
     var wanted = [];
     var failed = false;
