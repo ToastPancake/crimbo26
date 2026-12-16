@@ -141,8 +141,11 @@ class HellLabyrinth {
       Object.assign(this.protos, json.protos);
 
       this.seq = json.seq;
-      this.towers = json.towers;
-      this.used = [...json.spent, ...json.towersused];
+      this.towers = json.towers ?? this.towers;
+      if (json.spent || json.towersused) {
+        // Try to do some null safety
+        this.used = [...(json.spent ?? []), ...(json.towersused ?? [])];
+      }
       more = json.more;
 
       bufferToFile(
