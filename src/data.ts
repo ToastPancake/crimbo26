@@ -8,6 +8,15 @@ export const ELEMENTS = [
   "sleaze",
 ];
 
+export const ELEMENT_COLORS: Record<string, string> = {
+  physical: "gray",
+  hot: "red",
+  cold: "cyan",
+  stench: "green",
+  spooky: "gray",
+  sleaze: "purple",
+};
+
 export const WORDS: Record<string, string[]> = {
   all_3: [
     "abattoir",

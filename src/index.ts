@@ -14,6 +14,7 @@ import {
   myHp,
   myMaxhp,
   myMp,
+  numericModifier,
   print,
   printHtml,
   runChoice,
@@ -24,7 +25,7 @@ import {
 } from "kolmafia";
 import { $skill, Macro } from "libram";
 
-import { ELEMENTS, WORDS } from "./data";
+import { ELEMENT_COLORS, ELEMENTS, WORDS } from "./data";
 import { Args } from "./GrimArgs";
 
 const args = Args.create("crimbo_26", "A helper script for the ol' 26 Crimbo", {
@@ -376,10 +377,28 @@ class HellLabyrinth {
     );
 
     if (!handlingChoice()) {
-      print(
-        `No choice at ${this.getPos(room)}? ${myAdventures() <= 0 ? `You're out of adventures.` : `You likely failed the ${ELEMENTS[room[1] & 7]} resistance test.`}`,
-        "red",
-      );
+      // Try the page text if we can see something, otherwise let us guess
+      const requires = page.match(/\((requires \d+ [a-zA-Z ]+)\)/);
+      const name = this.getPoiName(room).replace(/^(A|An|The) /, "");
+      let reason = `No choice at ${this.getPos(room)}? You likely failed a ${ELEMENTS[room[1] & 7]} resistance test.`;
+
+      if (requires) {
+        reason = `The <font color="${ELEMENT_COLORS[ELEMENTS[room[1] & 7]]}">${name}</font> at ${this.getPos(room)} ${requires[1]}`;
+      } else if (myAdventures() <= 0) {
+        reason = `${name} has no choice at ${this.getPos(room)}, <font color="red">NOTE: You're out of adventures.</font>`;
+      }
+
+      for (const [element, color] of Object.entries(ELEMENT_COLORS)) {
+        const modifier = `${element.charAt(0).toUpperCase()}${element.slice(1)} Resistance`;
+
+        reason = reason.replace(
+          new RegExp(`(\\d+ )?${element} resistance`, "g"),
+          (text) =>
+            `<font color="${color}">${text}</font> (You have ${numericModifier(modifier)})`,
+        );
+      }
+
+      printHtml(reason);
     } else if (
       this.getPoiName(room) !== "A Sober Demon" ||
       this.shouldFeedDemon(page, room)
