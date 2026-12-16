@@ -456,7 +456,11 @@ class HellLabyrinth {
 
   visitPois(targets: string[]) {
     const poiNames = [
-      ...new Set(this.getRooms().map((room) => this.getPoiName(room))),
+      ...new Set(
+        this.getRooms()
+          .filter((room) => room[3] !== 10)
+          .map((room) => this.getPoiName(room)),
+      ),
     ].filter((poi) => poi !== "");
     const wanted: string[] = [];
     let failed = false;
