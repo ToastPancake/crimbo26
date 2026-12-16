@@ -377,7 +377,7 @@ class HellLabyrinth {
 
     if (!handlingChoice()) {
       print(
-        `No choice at ${this.getPos(room)}? ${myAdventures() <= 0 ? `You're out of adventures.` : `You likely failed a res test.`}`,
+        `No choice at ${this.getPos(room)}? ${myAdventures() <= 0 ? `You're out of adventures.` : `You likely failed the ${ELEMENTS[room[1] & 7]} resistance test.`}`,
         "red",
       );
     } else if (
