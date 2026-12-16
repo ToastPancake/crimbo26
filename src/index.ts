@@ -324,11 +324,19 @@ class HellLabyrinth {
 
     setProperty("_lastCombatLost", "false");
 
-    while (
-      getProperty("_lastCombatLost") !== "true" &&
-      myAdventures() > 0 &&
-      myMp() > 100 // If I run out of MP, I have issues
-    ) {
+    while (true) {
+      if (getProperty("_lastCombatLost") === "true") {
+        print("Lost last combat", "red");
+        return;
+      } else if (myAdventures() === 0) {
+        print("Out of advs", "red");
+        return;
+      } else if (myMp() <= 100) {
+        print("Out of MP", "red");
+        return;
+      }
+
+      // If I run out of MP, I have issues)
       // Always heal to full
       if (myHp() < myMaxhp()) {
         useSkill(
