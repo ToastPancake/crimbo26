@@ -14,6 +14,12 @@ The preview assumes two gems per required resistance level and one turn per elig
 
 Collection with `visit` visits known requirements from highest to lowest, then unknowns. Ties use the previous x+y order. With `minres`, unknown piles and non-pile POIs are excluded. Without a turn limit, collection may use all your adventures.
 
+## Listing stops
+
+- `crimbo26 list` prints planned stops with coordinates, pile names, required resistance and estimated gems. It also labels unestimated targets separately.
+- `crimbo26 list maxres` assumes unlimited resistance and lists all matching unlocked, unused piles, including those beyond your turn budget. Only planned stops count toward totals. The summary shows actual resistance and the highest known requirement per element before the turn limit. Unknowns do not contribute to peaks.
+- `crimbo26 visit list` logs each actual attempt immediately before visiting. Use `turns`, `minres` and `targetpoi` as usual. Remove `maxres` before visiting. It is preview-only and never changes equipment.
+
 Run `crimbo26 help` for the options.
 
 - `targetpoi` - comma separated POI types to visit, requires whole names and only one match. Can't do just "gem"
