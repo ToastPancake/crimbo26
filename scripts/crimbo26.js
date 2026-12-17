@@ -3624,8 +3624,17 @@ function scanPiles(map               ) {
   (0, import_kolmafia6.print)("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
 }
 
-function orderedTargets(map               , wanted          ) {
-  var cache = readRequirements();
+function printStop(map               , room         , cache              , label        ) {
+  var line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room);
+  if (isPile(map, room)) {
+    var level = requirement(cache, pileKey(map, room));
+    line += level < 0 ? " | requirement unknown" :
+      " | requires " + level + " | ~" + (2 * level) + " gems";
+  }
+  (0, import_kolmafia6.print)(line);
+}
+
+function orderedTargets(map               , wanted          , cache              ) {
   var rank = (room         ) => requirement(cache, pileKey(map, room));
   var rooms = map.getRooms().filter((room) =>
     wanted.includes(map.getPoiName(room)) && !map.isUsed(room) && !map.isLocked(room)
@@ -3635,6 +3644,11 @@ function orderedTargets(map               , wanted          ) {
   piles.sort((a, b) => rank(b) - rank(a));
   if (!args.visit) {
     estimatePiles(map, piles, cache, rooms.length - piles.length);
+    if (args.list && args.minres === undefined) {
+      rooms.filter((room) => !isPile(map, room)).forEach((room) =>
+        printStop(map, room, cache, "Non-gem target")
+      );
+    }
     return [];
   }
   if (args.minres !== undefined) {
@@ -3650,7 +3664,7 @@ function orderedTargets(map               , wanted          ) {
 function estimatePiles(map               , piles           , cache              , others        ) {
   var elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
   var totals = elements.map((element) => ({
-    element, resistance: (0, import_kolmafia6.numericModifier)(element + " Resistance"), gems: 0, turns: 0,
+    element, resistance: (0, import_kolmafia6.numericModifier)(element + " Resistance"), gems: 0, turns: 0, highest: -1,
   }));
   var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - map.keepAdvs, map.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
   var turns = 0;
@@ -3660,20 +3674,28 @@ function estimatePiles(map               , piles           , cache              
   var below = 0;
   var over = 0;
 
-  // Simulate the same descending order using the equipment worn right now.
+  // Track peaks across matching piles even when today's turn budget is exhausted.
   piles.forEach((room) => {
     var level = requirement(cache, pileKey(map, room));
     var name = map.getPoiName(room).toLowerCase();
     var row = totals.find((entry) => name.includes(entry.element.toLowerCase() + " gems"));
     if (level < 0 || !row) {
       unknown++;
-    } else if (args.minres !== undefined && level < args.minres) {
+      if (args.list && args.minres === undefined) printStop(map, room, cache, "Unestimated");
+      return;
+    }
+    if (args.minres !== undefined && level < args.minres) {
       below++;
-    } else if (row.resistance < level) {
+      return;
+    }
+    row.highest = Math.max(row.highest, level);
+    if (!args.maxres && row.resistance < level) {
       blocked++;
     } else if (turns >= budget) {
       over++;
+      if (args.list && args.maxres) printStop(map, room, cache, "Beyond budget");
     } else {
+      if (args.list) printStop(map, room, cache, "Planned #" + (turns + 1));
       row.gems += 2 * level;
       row.turns++;
       turns++;
@@ -3681,10 +3703,14 @@ function estimatePiles(map               , piles           , cache              
     }
   });
 
-  (0, import_kolmafia6.print)("Estimate only: 2 gems per required resistance, 1 turn per pile. Current gear and buffs.", "blue");
+  (0, import_kolmafia6.print)("Estimate only: 2 gems per required resistance, 1 turn per pile. " +
+    (args.maxres ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
   var turnText = (n        ) => n + (n === 1 ? " turn" : " turns");
   totals.forEach((row) => {
-    (0, import_kolmafia6.print)(row.element + " (res " + row.resistance + "): " + row.gems + " gems, " + turnText(row.turns));
+    var peak = args.list || args.maxres
+      ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest)
+      : "";
+    (0, import_kolmafia6.print)(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
   });
   (0, import_kolmafia6.print)("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
   (0, import_kolmafia6.print)("Excluded: " + below + " below minres, " + blocked + " need more resistance, " +
@@ -3695,7 +3721,7 @@ function estimatePiles(map               , piles           , cache              
   if (others && args.minres === undefined) {
     (0, import_kolmafia6.print)(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
   }
-  (0, import_kolmafia6.print)("Add visit to spend turns.");
+  (0, import_kolmafia6.print)(args.maxres ? "Remove maxres and add visit to collect with actual resistance." : "Add visit to spend turns.");
 }
 
 var args = Args.create(
@@ -3728,6 +3754,14 @@ var args = Args.create(
     }),
     scan: Args.flag({
       help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
+      setting: "",
+    }),
+    list: Args.flag({
+      help: "Print planned stops or each actual POI attempt with coordinates and cached requirements.",
+      setting: "",
+    }),
+    maxres: Args.flag({
+      help: "Preview with unlimited resistance. Combine with list to see even piles beyond the turn budget.",
       setting: "",
     }),
     visit: Args.flag({
@@ -4177,8 +4211,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       );
       return;
     }
+    var cache = readRequirements();
     var _iterator6 = _createForOfIteratorHelper5(
-      orderedTargets(this, wanted)
+      orderedTargets(this, wanted, cache)
     ), _step6;
     try {
       for (_iterator6.s(); !(_step6 = _iterator6.n()).done; ) {
@@ -4197,6 +4232,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           (0, import_kolmafia6.print)(`Reached turn limit of ${args.turns}`, "blue");
           return;
         }
+        if (args.list) printStop(this, room, cache, "Visiting");
         this.visitPoi(room);
       }
     } catch (err) {
@@ -4257,6 +4293,9 @@ function main() {
     labyrinth.keepAdvs = -args.turns;
   } else if (args.turns !== void 0) {
     labyrinth.stopAtTurn = (0, import_kolmafia6.myTurncount)() + args.turns;
+  }
+  if (args.maxres && args.visit) {
+    throw new Error("maxres is preview-only. Remove visit to plan or remove maxres to collect.");
   }
   if (args.scan) {
     scanPiles(labyrinth);
