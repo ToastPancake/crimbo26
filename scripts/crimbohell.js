@@ -3570,6 +3570,10 @@ var args = Args.create(
       help: "Preview with unlimited resistance. Combine with list to see even piles beyond the turn budget.",
       setting: ""
     }),
+    noburn: Args.flag({
+      help: "Skip automatic KoLmafia mana burning during this visit.",
+      setting: ""
+    }),
     visit: Args.flag({
       help: "Spend turns on selected POIs or farming. Without visit, gem collection only prints an estimate.",
       setting: ""
@@ -3696,6 +3700,38 @@ function scanPiles(map) {
     _iterator.f();
   }
   (0, import_kolmafia6.print)("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
+}
+function burnExcessMp(combat) {
+  if (!args.visit || args.noburn || (0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) return;
+  var threshold = parseFloat((0, import_kolmafia6.getProperty)("manaBurningThreshold"));
+  var trigger = parseFloat((0, import_kolmafia6.getProperty)("manaBurningTrigger"));
+  var recovery = parseFloat((0, import_kolmafia6.getProperty)("mpAutoRecovery"));
+  var max = (0, import_kolmafia6.myMaxmp)();
+  if (!(threshold >= 0) || !(max > 0) || !((0, import_kolmafia6.myMp)() >= Math.floor(trigger * max))) return;
+  var minimum = Math.floor(Math.max(threshold, recovery) * max) + 1;
+  var reserve = combat ? Math.max(101, minimum) : minimum;
+  if (!((0, import_kolmafia6.myMp)() > reserve)) return;
+  var overrides = {
+    hpAutoRecovery: "-0.05",
+    recoveryScript: "",
+    removeMalignantEffects: "false",
+    lastChanceBurn: ""
+  };
+  var saved = {};
+  try {
+    Object.keys(overrides).forEach((key) => {
+      var old = (0, import_kolmafia6.getProperty)(key);
+      if (old !== overrides[key]) {
+        saved[key] = old;
+        (0, import_kolmafia6.setProperty)(key, overrides[key]);
+      }
+    });
+    if (!(0, import_kolmafia6.cliExecute)(reserve > minimum ? "burn -" + reserve : "burn extra")) {
+      throw new Error("KoLmafia mana burning failed. Stopping before the next visit.");
+    }
+  } finally {
+    Object.keys(saved).forEach((key) => (0, import_kolmafia6.setProperty)(key, saved[key]));
+  }
 }
 function printStop(map, room, cache, label) {
   var line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room);
@@ -4063,6 +4099,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           Math.ceil(((0, import_kolmafia6.myMaxhp)() - (0, import_kolmafia6.myHp)()) / 1e3)
         );
       }
+      burnExcessMp(true);
       if (tower) {
         (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
         if (!(0, import_kolmafia6.handlingChoice)()) {
@@ -4204,6 +4241,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       return;
     }
     var cache = readRequirements();
+    var lastBurnCheck = -1;
     var _iterator7 = _createForOfIteratorHelper5(
       orderedTargets(this, wanted, cache)
     ), _step7;
@@ -4217,6 +4255,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         if (this.reachedTurnLimit()) {
           (0, import_kolmafia6.print)(`Reached turn limit of ${args.turns}`, "blue");
           return;
+        }
+        if (lastBurnCheck !== (0, import_kolmafia6.myTurncount)()) {
+          lastBurnCheck = (0, import_kolmafia6.myTurncount)();
+          burnExcessMp(false);
         }
         if (args.list) printStop(this, room, cache, "Visiting");
         this.visitPoi(room);
