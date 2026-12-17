@@ -3460,6 +3460,30 @@ function _iterableToArray4(r) {
     return o;
   }
 }
+function _classCallCheck4(a, o) {
+  if (!{}.isPrototypeOf.call(o.prototype, a)) throw new TypeError("Cannot call a class as a function");
+}
+function _defineProperties4(e, r) {
+  for (var t = 0; t < r.length; t++) {
+    var o = r[t];
+    o.enumerable = o.enumerable || false, o.configurable = true, "value" in o && (o.writable = true), Object.defineProperty(e, _toPropertyKey4(o.key), o);
+  }
+}
+function _createClass4(e, r, t) {
+  return r && _defineProperties4(e.prototype, r), t && _defineProperties4(e, t), Object.defineProperty(e, "prototype", { writable: false }), e;
+}
+function _defineProperty4(e, r, t) {
+  return (r = _toPropertyKey4(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e;
+}
+function _toPropertyKey4(t) {
+  var i = _toPrimitive4(t, "string");
+  return "symbol" == typeof i ? i : i + "";
+}
+function _toPrimitive4(t, e) {
+  if ("object" != typeof t && "function" != typeof t || !t) return t;
+  for (var i, o, r = _toPrimitive4.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
+  throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
+}
 function _createForOfIteratorHelper5(r, t) {
   var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
   if (!e) {
@@ -3506,224 +3530,6 @@ function _arrayLikeToArray6(r, a) {
   for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
   return n;
 }
-function _classCallCheck4(a, o) {
-  if (!{}.isPrototypeOf.call(o.prototype, a)) throw new TypeError("Cannot call a class as a function");
-}
-function _defineProperties4(e, r) {
-  for (var t = 0; t < r.length; t++) {
-    var o = r[t];
-    o.enumerable = o.enumerable || false, o.configurable = true, "value" in o && (o.writable = true), Object.defineProperty(e, _toPropertyKey4(o.key), o);
-  }
-}
-function _createClass4(e, r, t) {
-  return r && _defineProperties4(e.prototype, r), t && _defineProperties4(e, t), Object.defineProperty(e, "prototype", { writable: false }), e;
-}
-function _defineProperty4(e, r, t) {
-  return (r = _toPropertyKey4(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e;
-}
-function _toPropertyKey4(t) {
-  var i = _toPrimitive4(t, "string");
-  return "symbol" == typeof i ? i : i + "";
-}
-function _toPrimitive4(t, e) {
-  if ("object" != typeof t && "function" != typeof t || !t) return t;
-  for (var i, o, r = _toPrimitive4.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
-  throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
-}
-var resistanceFile = "crimbo26_resistance.json";
-                                           
-
-function pileKey(map               , room         ) {
-  return map.getPos(room) + " " + map.getPoiName(room);
-}
-
-function isPile(map               , room         ) {
-  // Prototype 7 is a pile. Display names can include articles or markup.
-  return Number(room[3]) === 7 || /\bpile of (hot|cold|spooky|stench|sleaze) gems\b/i.test(map.getPoiName(room));
-}
-
-function readRequirements()               {
-  var raw = (0, import_kolmafia6.fileToBuffer)(resistanceFile);
-  if (!raw) return {};
-  var cache = JSON.parse(raw);
-  if (!cache || typeof cache !== "object" || Array.isArray(cache)) {
-    throw new Error("Invalid " + resistanceFile);
-  }
-  return cache;
-}
-
-function requirement(cache              , key        ) {
-  var value = cache[key];
-  return Number.isInteger(value) && value >= 0 ? value : -1;
-}
-
-function parseRequirement(page        , name        ) {
-  var plain = page.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ");
-  var match = plain.match(/\brequires?\s+(\d+)\s+(hot|cold|spooky|stench|sleaze)\s+resistance\b/i);
-  if (!match || !name.toLowerCase().includes(match[2].toLowerCase())) return -1;
-  return Number(match[1]);
-}
-
-function scanPiles(map               ) {
-  if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
-    throw new Error("Finish your current choice or fight before scanning.");
-  }
-  var cache = readRequirements();
-  var turns = (0, import_kolmafia6.myTurncount)();
-  var adventures = (0, import_kolmafia6.myAdventures)();
-  var found = 0;
-  var cached = 0;
-  var unknown = 0;
-  var rooms = map.getRooms();
-  var piles = rooms.filter((room) => isPile(map, room));
-  var unused = piles.filter((room) => !map.isUsed(room));
-  var available = unused.filter((room) => !map.isLocked(room));
-  (0, import_kolmafia6.print)("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " +
-    (piles.length - unused.length) + " used, " + (unused.length - available.length) +
-    " locked, " + available.length + " to check.");
-  if (!piles.length) {
-    var examples = rooms.filter((room) => /gem|pile/i.test(map.getPoiName(room)))
-      .slice(0, 5).map((room) => room[3] + " " + map.getPoiName(room));
-    (0, import_kolmafia6.print)("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
-    return;
-  }
-  var list = available; for (var i = 0; i < list.length; i++) { var room = list[i];
-    var key = pileKey(map, room);
-    var level = requirement(cache, key);
-    if (level >= 0) {
-      cached++;
-      (0, import_kolmafia6.print)(key + " requires " + level + " (cached)", "gray");
-      continue;
-    }
-
-    // The inspection path never submits a choice, even when we pass the test.
-    try {
-      var page = (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + map.getPos(room), false);
-      level = parseRequirement(page, map.getPoiName(room));
-    } finally {
-      (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
-    }
-    if ((0, import_kolmafia6.myTurncount)() !== turns || (0, import_kolmafia6.myAdventures)() !== adventures) {
-      throw new Error("Turn or adventure count changed at " + key + ". Stopping scan.");
-    }
-    if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
-      throw new Error("Still in a choice or fight at " + key + ". Stopping scan.");
-    }
-    if (level < 0) {
-      unknown++;
-      (0, import_kolmafia6.print)(key + " requirement unknown. Retry with lower resistance.", "red");
-      continue;
-    }
-    cache[key] = level;
-    if (!(0, import_kolmafia6.bufferToFile)(JSON.stringify(cache), resistanceFile)) {
-      throw new Error("Could not save " + resistanceFile);
-    }
-    found++;
-    (0, import_kolmafia6.print)(key + " requires " + level, "blue");
-  }
-  (0, import_kolmafia6.print)("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
-}
-
-function printStop(map               , room         , cache              , label        ) {
-  var line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room);
-  if (isPile(map, room)) {
-    var level = requirement(cache, pileKey(map, room));
-    line += level < 0 ? " | requirement unknown" :
-      " | requires " + level + " | ~" + (2 * level) + " gems";
-  }
-  (0, import_kolmafia6.print)(line);
-}
-
-function orderedTargets(map               , wanted          , cache              ) {
-  var rank = (room         ) => requirement(cache, pileKey(map, room));
-  var rooms = map.getRooms().filter((room) =>
-    wanted.includes(map.getPoiName(room)) && !map.isUsed(room) && !map.isLocked(room)
-  );
-  var piles = rooms.filter((room) => isPile(map, room));
-  // Preserve the old distance order on ties, and non-pile positions in mixed runs.
-  piles.sort((a, b) => rank(b) - rank(a));
-  if (!args.visit) {
-    estimatePiles(map, piles, cache, rooms.length - piles.length);
-    if (args.list && args.minres === undefined) {
-      rooms.filter((room) => !isPile(map, room)).forEach((room) =>
-        printStop(map, room, cache, "Non-gem target")
-      );
-    }
-    return [];
-  }
-  if (args.minres !== undefined) {
-    var minimum = args.minres;
-    var selected = piles.filter((room) => rank(room) >= minimum);
-    (0, import_kolmafia6.print)("Matching gem piles: " + selected.length + " of " + piles.length);
-    return selected;
-  }
-  var next = 0;
-  return rooms.map((room) => isPile(map, room) ? piles[next++] : room);
-}
-
-function estimatePiles(map               , piles           , cache              , others        ) {
-  var elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
-  var totals = elements.map((element) => ({
-    element, resistance: (0, import_kolmafia6.numericModifier)(element + " Resistance"), gems: 0, turns: 0, highest: -1,
-  }));
-  var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - map.keepAdvs, map.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
-  var turns = 0;
-  var gems = 0;
-  var unknown = 0;
-  var blocked = 0;
-  var below = 0;
-  var over = 0;
-
-  // Track peaks across matching piles even when today's turn budget is exhausted.
-  piles.forEach((room) => {
-    var level = requirement(cache, pileKey(map, room));
-    var name = map.getPoiName(room).toLowerCase();
-    var row = totals.find((entry) => name.includes(entry.element.toLowerCase() + " gems"));
-    if (level < 0 || !row) {
-      unknown++;
-      if (args.list && args.minres === undefined) printStop(map, room, cache, "Unestimated");
-      return;
-    }
-    if (args.minres !== undefined && level < args.minres) {
-      below++;
-      return;
-    }
-    row.highest = Math.max(row.highest, level);
-    if (!args.maxres && row.resistance < level) {
-      blocked++;
-    } else if (turns >= budget) {
-      over++;
-      if (args.list && args.maxres) printStop(map, room, cache, "Beyond budget");
-    } else {
-      if (args.list) printStop(map, room, cache, "Planned #" + (turns + 1));
-      row.gems += 2 * level;
-      row.turns++;
-      turns++;
-      gems += 2 * level;
-    }
-  });
-
-  (0, import_kolmafia6.print)("Estimate only: 2 gems per required resistance, 1 turn per pile. " +
-    (args.maxres ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
-  var turnText = (n        ) => n + (n === 1 ? " turn" : " turns");
-  totals.forEach((row) => {
-    var peak = args.list || args.maxres
-      ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest)
-      : "";
-    (0, import_kolmafia6.print)(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
-  });
-  (0, import_kolmafia6.print)("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
-  (0, import_kolmafia6.print)("Excluded: " + below + " below minres, " + blocked + " need more resistance, " +
-    over + " beyond turn budget, " + unknown + " unknown.");
-  if (unknown) {
-    (0, import_kolmafia6.print)("Run crimbohell scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
-  }
-  if (others && args.minres === undefined) {
-    (0, import_kolmafia6.print)(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
-  }
-  (0, import_kolmafia6.print)(args.maxres ? "Remove maxres and add visit to collect with actual resistance." : "Add visit to spend turns.");
-}
-
 var args = Args.create(
   "crimbo_26",
   `A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbohell dump' or set them to an option such as 'crimbohell targetpoi="Sober Demon"'. You can also set the preferences to set those options`,
@@ -3732,7 +3538,7 @@ var args = Args.create(
       help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name"
     }),
     targetpoi: Args.strings({
-      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. Eg 'targetpoi=\"sober demon, meat mound\"'",
+      help: `Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. Eg 'targetpoi="sober demon, meat mound"'`,
       default: [
         "Pile of Spooky Gems",
         "Pile of Sleaze Gems",
@@ -3754,23 +3560,23 @@ var args = Args.create(
     }),
     scan: Args.flag({
       help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
-      setting: "",
+      setting: ""
     }),
     list: Args.flag({
       help: "Print planned stops or each actual POI attempt with coordinates and cached requirements.",
-      setting: "",
+      setting: ""
     }),
     maxres: Args.flag({
       help: "Preview with unlimited resistance. Combine with list to see even piles beyond the turn budget.",
-      setting: "",
+      setting: ""
     }),
     visit: Args.flag({
       help: "Spend turns on selected POIs or farming. Without visit, gem collection only prints an estimate.",
-      setting: "",
+      setting: ""
     }),
     minres: Args.number({
       help: "Collect only gem piles with a known requirement at or above this level.",
-      setting: "",
+      setting: ""
     }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv"
@@ -3801,6 +3607,188 @@ var POI_TYPES = [
   "Tub",
   "Helletype Terminal"
 ];
+var resistanceFile = "crimbo26_resistance.json";
+function pileKey(map, room) {
+  return map.getPos(room) + " " + map.getPoiName(room);
+}
+function isPile(map, room) {
+  return Number(room[3]) === 7 || /\bpile of (hot|cold|spooky|stench|sleaze) gems\b/i.test(map.getPoiName(room));
+}
+function readRequirements() {
+  var raw = (0, import_kolmafia6.fileToBuffer)(resistanceFile);
+  if (!raw) return {};
+  var cache = JSON.parse(raw);
+  if (!cache || typeof cache !== "object" || Array.isArray(cache)) {
+    throw new Error("Invalid " + resistanceFile);
+  }
+  return cache;
+}
+function requirement(cache, key) {
+  var value = cache[key];
+  return Number.isInteger(value) && value >= 0 ? value : -1;
+}
+function parseRequirement(page, name) {
+  var plain = page.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ");
+  var match = plain.match(/\brequires?\s+(\d+)\s+(hot|cold|spooky|stench|sleaze)\s+resistance\b/i);
+  if (!match || !name.toLowerCase().includes(match[2].toLowerCase())) return -1;
+  return Number(match[1]);
+}
+function scanPiles(map) {
+  if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
+    throw new Error("Finish your current choice or fight before scanning.");
+  }
+  var cache = readRequirements();
+  var turns = (0, import_kolmafia6.myTurncount)();
+  var adventures = (0, import_kolmafia6.myAdventures)();
+  var found = 0;
+  var cached = 0;
+  var unknown = 0;
+  var rooms = map.getRooms();
+  var piles = rooms.filter((room2) => isPile(map, room2));
+  var unused = piles.filter((room2) => !map.isUsed(room2));
+  var available = unused.filter((room2) => !map.isLocked(room2));
+  (0, import_kolmafia6.print)("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " + (piles.length - unused.length) + " used, " + (unused.length - available.length) + " locked, " + available.length + " to check.");
+  if (!piles.length) {
+    var examples = rooms.filter((room2) => /gem|pile/i.test(map.getPoiName(room2))).slice(0, 5).map((room2) => room2[3] + " " + map.getPoiName(room2));
+    (0, import_kolmafia6.print)("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
+    return;
+  }
+  var _iterator = _createForOfIteratorHelper5(
+    available
+  ), _step;
+  try {
+    for (_iterator.s(); !(_step = _iterator.n()).done; ) {
+      var room = _step.value;
+      var key = pileKey(map, room);
+      var level = requirement(cache, key);
+      if (level >= 0) {
+        cached++;
+        (0, import_kolmafia6.print)(key + " requires " + level + " (cached)", "gray");
+        continue;
+      }
+      try {
+        var page = (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + map.getPos(room), false);
+        level = parseRequirement(page, map.getPoiName(room));
+      } finally {
+        (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+      }
+      if ((0, import_kolmafia6.myTurncount)() !== turns || (0, import_kolmafia6.myAdventures)() !== adventures) {
+        throw new Error("Turn or adventure count changed at " + key + ". Stopping scan.");
+      }
+      if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
+        throw new Error("Still in a choice or fight at " + key + ". Stopping scan.");
+      }
+      if (level < 0) {
+        unknown++;
+        (0, import_kolmafia6.print)(key + " requirement unknown. Retry with lower resistance.", "red");
+        continue;
+      }
+      cache[key] = level;
+      if (!(0, import_kolmafia6.bufferToFile)(JSON.stringify(cache), resistanceFile)) {
+        throw new Error("Could not save " + resistanceFile);
+      }
+      found++;
+      (0, import_kolmafia6.print)(key + " requires " + level, "blue");
+    }
+  } catch (err) {
+    _iterator.e(err);
+  } finally {
+    _iterator.f();
+  }
+  (0, import_kolmafia6.print)("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
+}
+function printStop(map, room, cache, label) {
+  var line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room);
+  if (isPile(map, room)) {
+    var level = requirement(cache, pileKey(map, room));
+    line += level < 0 ? " | requirement unknown" : " | requires " + level + " | ~" + 2 * level + " gems";
+  }
+  (0, import_kolmafia6.print)(line);
+}
+function orderedTargets(map, wanted, cache) {
+  var rank = (room) => requirement(cache, pileKey(map, room));
+  var rooms = map.getRooms().filter(
+    (room) => wanted.includes(map.getPoiName(room)) && !map.isUsed(room) && !map.isLocked(room)
+  );
+  var piles = rooms.filter((room) => isPile(map, room));
+  piles.sort((a, b) => rank(b) - rank(a));
+  if (!args.visit) {
+    estimatePiles(map, piles, cache, rooms.length - piles.length);
+    if (args.list && args.minres === void 0) {
+      rooms.filter((room) => !isPile(map, room)).forEach(
+        (room) => printStop(map, room, cache, "Non-gem target")
+      );
+    }
+    return [];
+  }
+  if (args.minres !== void 0) {
+    var minimum = args.minres;
+    var selected = piles.filter((room) => rank(room) >= minimum);
+    (0, import_kolmafia6.print)("Matching gem piles: " + selected.length + " of " + piles.length);
+    return selected;
+  }
+  var next = 0;
+  return rooms.map((room) => isPile(map, room) ? piles[next++] : room);
+}
+function estimatePiles(map, piles, cache, others) {
+  var elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
+  var totals = elements.map((element) => ({
+    element,
+    resistance: (0, import_kolmafia6.numericModifier)(element + " Resistance"),
+    gems: 0,
+    turns: 0,
+    highest: -1
+  }));
+  var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - map.keepAdvs, map.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
+  var turns = 0;
+  var gems = 0;
+  var unknown = 0;
+  var blocked = 0;
+  var below = 0;
+  var over = 0;
+  piles.forEach((room) => {
+    var level = requirement(cache, pileKey(map, room));
+    var name = map.getPoiName(room).toLowerCase();
+    var row = totals.find((entry) => name.includes(entry.element.toLowerCase() + " gems"));
+    if (level < 0 || !row) {
+      unknown++;
+      if (args.list && args.minres === void 0) printStop(map, room, cache, "Unestimated");
+      return;
+    }
+    if (args.minres !== void 0 && level < args.minres) {
+      below++;
+      return;
+    }
+    row.highest = Math.max(row.highest, level);
+    if (!args.maxres && row.resistance < level) {
+      blocked++;
+    } else if (turns >= budget) {
+      over++;
+      if (args.list && args.maxres) printStop(map, room, cache, "Beyond budget");
+    } else {
+      if (args.list) printStop(map, room, cache, "Planned #" + (turns + 1));
+      row.gems += 2 * level;
+      row.turns++;
+      turns++;
+      gems += 2 * level;
+    }
+  });
+  (0, import_kolmafia6.print)("Estimate only: 2 gems per required resistance, 1 turn per pile. " + (args.maxres ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
+  var turnText = (n) => n + (n === 1 ? " turn" : " turns");
+  totals.forEach((row) => {
+    var peak = args.list || args.maxres ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest) : "";
+    (0, import_kolmafia6.print)(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
+  });
+  (0, import_kolmafia6.print)("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
+  (0, import_kolmafia6.print)("Excluded: " + below + " below minres, " + blocked + " need more resistance, " + over + " beyond turn budget, " + unknown + " unknown.");
+  if (unknown) {
+    (0, import_kolmafia6.print)("Run crimbohell scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
+  }
+  if (others && args.minres === void 0) {
+    (0, import_kolmafia6.print)(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
+  }
+  (0, import_kolmafia6.print)(args.maxres ? "Remove maxres and add visit to collect with actual resistance." : "Add visit to spend turns.");
+}
 var HellLabyrinth = /* @__PURE__ */ (function() {
   function HellLabyrinth2() {
     _classCallCheck4(this, HellLabyrinth2);
@@ -3839,10 +3827,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     _defineProperty4(this, "seq", 0);
   }
   return _createClass4(HellLabyrinth2, [{ key: "loadRooms", value: function loadRooms() {
-    var _iterator = _createForOfIteratorHelper5((0, import_kolmafia6.fileToBuffer)(this.roomsFile).split("\n")), _step;
+    var _iterator2 = _createForOfIteratorHelper5((0, import_kolmafia6.fileToBuffer)(this.roomsFile).split("\n")), _step2;
     try {
-      for (_iterator.s(); !(_step = _iterator.n()).done; ) {
-        var line = _step.value;
+      for (_iterator2.s(); !(_step2 = _iterator2.n()).done; ) {
+        var line = _step2.value;
         if (line === "") {
           continue;
         }
@@ -3850,14 +3838,17 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         this.rooms.set(room[0], room);
       }
     } catch (err) {
-      _iterator.e(err);
+      _iterator2.e(err);
     } finally {
-      _iterator.f();
+      _iterator2.f();
     }
     var state = (0, import_kolmafia6.fileToBuffer)(this.stateFile);
     if (state !== "") {
       var json = JSON.parse(state);
-      if (this.rooms.size > 0) { this.seq = json.seq; this.protos = json.protos; }
+      if (this.rooms.size > 0) {
+        this.seq = json.seq;
+        this.protos = json.protos;
+      }
     }
   } }, { key: "updateRooms", value: function updateRooms() {
     var more = true;
@@ -3866,20 +3857,20 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=updates&since=${this.seq}`, false)
       );
       var newLines = "";
-      var _iterator2 = _createForOfIteratorHelper5(
+      var _iterator3 = _createForOfIteratorHelper5(
         json.rooms
-      ), _step2;
+      ), _step3;
       try {
-        for (_iterator2.s(); !(_step2 = _iterator2.n()).done; ) {
-          var room = _step2.value;
+        for (_iterator3.s(); !(_step3 = _iterator3.n()).done; ) {
+          var room = _step3.value;
           this.rooms.set(room[0], room);
           newLines += `${JSON.stringify(room)}
 `;
         }
       } catch (err) {
-        _iterator2.e(err);
+        _iterator3.e(err);
       } finally {
-        _iterator2.f();
+        _iterator3.f();
       }
       (0, import_kolmafia6.appendBufferToFile)(newLines, this.roomsFile);
       Object.assign(this.protos, json.protos);
@@ -3948,15 +3939,15 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         return "";
       }
       var name = room[4] || ((_this$protos$room$ = this.protos[room[3]]) === null || _this$protos$room$ === void 0 ? void 0 : _this$protos$room$.n) || "";
-    if (Number(room[3]) !== 7 && !/pile/i.test(name)) return name;
-    var plain = name.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ").trim();
-    if (Number(room[3]) === 7 && (!plain || /^(?:a |the )?pile of gems$/i.test(plain))) {
-      var element = ELEMENTS[room[1] & 7];
-      if (element && element !== "physical") {
-        return "Pile of " + element.charAt(0).toUpperCase() + element.slice(1) + " Gems";
+      if (Number(room[3]) !== 7 && !/pile/i.test(name)) return name;
+      var plain = name.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ").trim();
+      if (Number(room[3]) === 7 && (!plain || /^(?:a |the )?pile of gems$/i.test(plain))) {
+        var element = ELEMENTS[room[1] & 7];
+        if (element && element !== "physical") {
+          return "Pile of " + element.charAt(0).toUpperCase() + element.slice(1) + " Gems";
+        }
       }
-    }
-    return plain;
+      return plain;
     }
     /**
      * Unknown if locked is a thing we see, no towers existed at this time
@@ -3987,12 +3978,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     }
     return this.getRooms().filter((room) => {
       var letters = this.getCode(room).split("");
-      var _iterator3 = _createForOfIteratorHelper5(
+      var _iterator4 = _createForOfIteratorHelper5(
         search.split("")
-      ), _step3;
+      ), _step4;
       try {
-        for (_iterator3.s(); !(_step3 = _iterator3.n()).done; ) {
-          var letter = _step3.value;
+        for (_iterator4.s(); !(_step4 = _iterator4.n()).done; ) {
+          var letter = _step4.value;
           if (letter === "*") {
             continue;
           }
@@ -4003,9 +3994,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           letters.splice(index, 1);
         }
       } catch (err) {
-        _iterator3.e(err);
+        _iterator4.e(err);
       } finally {
-        _iterator3.f();
+        _iterator4.f();
       }
       return true;
     });
@@ -4017,10 +4008,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       );
       return;
     }
-    var _iterator4 = _createForOfIteratorHelper5(rooms), _step4;
+    var _iterator5 = _createForOfIteratorHelper5(rooms), _step5;
     try {
-      for (_iterator4.s(); !(_step4 = _iterator4.n()).done; ) {
-        var room = _step4.value;
+      for (_iterator5.s(); !(_step5 = _iterator5.n()).done; ) {
+        var room = _step5.value;
         var line = `<font color="blue">${this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`;
         if (this.isLocked(room)) {
           line += ` <font color="red">(locked)</font>`;
@@ -4028,9 +4019,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         (0, import_kolmafia6.printHtml)(line);
       }
     } catch (err) {
-      _iterator4.e(err);
+      _iterator5.e(err);
     } finally {
-      _iterator4.f();
+      _iterator5.f();
     }
   } }, { key: "farmZone", value: function farmZone(search) {
     var tower = this.getRooms().find(
@@ -4170,20 +4161,20 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     ).filter((poi) => poi !== "");
     var wanted = [];
     var failed = false;
-    var _iterator5 = _createForOfIteratorHelper5(
+    var _iterator6 = _createForOfIteratorHelper5(
       targets
-    ), _step5;
+    ), _step6;
     try {
       var _loop2 = function _loop22() {
-        var target = _step5.value;
+        var target = _step6.value;
         var search = ` ${target.toLowerCase().trim()} `;
         var matches = poiNames.filter(
           (poi) => ` ${poi.toLowerCase()} `.includes(search)
         );
-        if (!matches.length && /^pile of (hot|cold|spooky|stench|sleaze) gems$/i.test(target)) return 1;
+        if (!matches.length && /^pile of (hot|cold|spooky|stench|sleaze) gems$/i.test(target)) return 0;
         if (matches.length === 1) {
           wanted.push(matches[0]);
-          return 1;
+          return 0;
         }
         failed = true;
         if (matches.length === 0) {
@@ -4194,14 +4185,15 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
             "red"
           );
         }
-      };
-      for (_iterator5.s(); !(_step5 = _iterator5.n()).done; ) {
-        if (_loop2()) continue;
+      }, _ret;
+      for (_iterator6.s(); !(_step6 = _iterator6.n()).done; ) {
+        _ret = _loop2();
+        if (_ret === 0) continue;
       }
     } catch (err) {
-      _iterator5.e(err);
+      _iterator6.e(err);
     } finally {
-      _iterator5.f();
+      _iterator6.f();
     }
     if (failed) {
       (0, import_kolmafia6.printHtml)(
@@ -4212,18 +4204,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       return;
     }
     var cache = readRequirements();
-    var _iterator6 = _createForOfIteratorHelper5(
+    var _iterator7 = _createForOfIteratorHelper5(
       orderedTargets(this, wanted, cache)
-    ), _step6;
+    ), _step7;
     try {
-      for (_iterator6.s(); !(_step6 = _iterator6.n()).done; ) {
-        var room = _step6.value;
-        if (!wanted.includes(this.getPoiName(room))) {
-          continue;
-        }
-        if (this.isUsed(room) || this.isLocked(room)) {
-          continue;
-        }
+      for (_iterator7.s(); !(_step7 = _iterator7.n()).done; ) {
+        var room = _step7.value;
         if ((0, import_kolmafia6.myAdventures)() <= 0) {
           (0, import_kolmafia6.print)(`Not continuing, you're out of adventures.`, "red");
           return;
@@ -4236,9 +4222,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         this.visitPoi(room);
       }
     } catch (err) {
-      _iterator6.e(err);
+      _iterator7.e(err);
     } finally {
-      _iterator6.f();
+      _iterator7.f();
     }
   } }, { key: "dumpRooms", value: function dumpRooms() {
     var lines = [
@@ -4247,12 +4233,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       "# used: you already did this POI",
       "id	x	y	element	exits	zone	poiType	poiName	gateTower	locked	used	image"
     ];
-    var _iterator7 = _createForOfIteratorHelper5(
+    var _iterator8 = _createForOfIteratorHelper5(
       this.getRooms()
-    ), _step7;
+    ), _step8;
     try {
-      for (_iterator7.s(); !(_step7 = _iterator7.n()).done; ) {
-        var room = _step7.value;
+      for (_iterator8.s(); !(_step8 = _iterator8.n()).done; ) {
+        var room = _step8.value;
         var fields = [
           room[0],
           this.getX(room),
@@ -4270,9 +4256,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         lines.push(fields.join("	"));
       }
     } catch (err) {
-      _iterator7.e(err);
+      _iterator8.e(err);
     } finally {
-      _iterator7.f();
+      _iterator8.f();
     }
     (0, import_kolmafia6.bufferToFile)(`${lines.join("\n")}
 `, "crimbo26_poi_dump.tsv");
@@ -4299,14 +4285,16 @@ function main() {
   }
   if (args.scan) {
     scanPiles(labyrinth);
-  } else if (args.minres !== undefined && (!Number.isInteger(args.minres) || args.minres < 0 || args.farm)) {
+  } else if (args.minres !== void 0 && (!Number.isInteger(args.minres) || args.minres < 0 || args.farm)) {
     throw new Error("Use minres with a nonnegative integer for gem collection only.");
   } else if (args.dump) {
     labyrinth.dumpRooms();
   } else if (args.zone) {
     labyrinth.printZones(args.zone);
   } else if (args.farm) {
-    if (args.visit) labyrinth.farmZone(args.farm); else (0, import_kolmafia6.print)("Add visit to spend turns farming.", "red");
+    if (args.visit) labyrinth.farmZone(args.farm);
+    else
+      (0, import_kolmafia6.print)("Add visit to spend turns farming.", "red");
   } else {
     labyrinth.visitPois(args.targetpoi);
   }
