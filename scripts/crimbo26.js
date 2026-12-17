@@ -3530,6 +3530,106 @@ function _toPrimitive4(t, e) {
   for (var i, o, r = _toPrimitive4.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
   throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
 }
+var resistanceFile = "crimbo26_resistance.json";
+                                           
+
+function pileKey(map               , room         ) {
+  return map.getPos(room) + " " + map.getPoiName(room);
+}
+
+function isPile(map               , room         ) {
+  return /^Pile of (hot|cold|spooky|stench|sleaze) Gems$/i.test(map.getPoiName(room));
+}
+
+function readRequirements()               {
+  var raw = (0, import_kolmafia6.fileToBuffer)(resistanceFile);
+  if (!raw) return {};
+  var cache = JSON.parse(raw);
+  if (!cache || typeof cache !== "object" || Array.isArray(cache)) {
+    throw new Error("Invalid " + resistanceFile);
+  }
+  return cache;
+}
+
+function requirement(cache              , key        ) {
+  var value = cache[key];
+  return Number.isInteger(value) && value >= 0 ? value : -1;
+}
+
+function parseRequirement(page        , name        ) {
+  var plain = page.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ");
+  var match = plain.match(/\brequires?\s+(\d+)\s+(hot|cold|spooky|stench|sleaze)\s+resistance\b/i);
+  if (!match || !name.toLowerCase().includes(match[2].toLowerCase())) return -1;
+  return Number(match[1]);
+}
+
+function scanPiles(map               ) {
+  if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
+    throw new Error("Finish your current choice or fight before scanning.");
+  }
+  var cache = readRequirements();
+  var turns = (0, import_kolmafia6.myTurncount)();
+  var adventures = (0, import_kolmafia6.myAdventures)();
+  var found = 0;
+  var cached = 0;
+  var unknown = 0;
+  var list = map.getRooms(); for (var i = 0; i < list.length; i++) { var room = list[i];
+    if (!isPile(map, room) || map.isUsed(room) || map.isLocked(room)) continue;
+    var key = pileKey(map, room);
+    var level = requirement(cache, key);
+    if (level >= 0) {
+      cached++;
+      (0, import_kolmafia6.print)(key + " requires " + level + " (cached)", "gray");
+      continue;
+    }
+
+    // The inspection path never submits a choice, even when we pass the test.
+    try {
+      var page = (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + map.getPos(room), false);
+      level = parseRequirement(page, map.getPoiName(room));
+    } finally {
+      (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+    }
+    if ((0, import_kolmafia6.myTurncount)() !== turns || (0, import_kolmafia6.myAdventures)() !== adventures) {
+      throw new Error("Turn or adventure count changed at " + key + ". Stopping scan.");
+    }
+    if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
+      throw new Error("Still in a choice or fight at " + key + ". Stopping scan.");
+    }
+    if (level < 0) {
+      unknown++;
+      (0, import_kolmafia6.print)(key + " requirement unknown. Retry with lower resistance.", "red");
+      continue;
+    }
+    cache[key] = level;
+    if (!(0, import_kolmafia6.bufferToFile)(JSON.stringify(cache), resistanceFile)) {
+      throw new Error("Could not save " + resistanceFile);
+    }
+    found++;
+    (0, import_kolmafia6.print)(key + " requires " + level, "blue");
+  }
+  (0, import_kolmafia6.print)("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
+}
+
+function orderedTargets(map               , wanted          ) {
+  var cache = readRequirements();
+  var rank = (room         ) => requirement(cache, pileKey(map, room));
+  var rooms = map.getRooms().filter((room) =>
+    wanted.includes(map.getPoiName(room)) && !map.isUsed(room) && !map.isLocked(room)
+  );
+  var piles = rooms.filter((room) => isPile(map, room));
+  // Preserve the old distance order on ties, and non-pile positions in mixed runs.
+  piles.sort((a, b) => rank(b) - rank(a));
+  if (args.minres !== undefined) {
+    var minimum = args.minres;
+    var selected = piles.filter((room) => rank(room) >= minimum);
+    (0, import_kolmafia6.print)("Matching gem piles: " + selected.length + " of " + piles.length);
+    return selected;
+  }
+  var next = 0;
+  return rooms.map((room) => isPile(map, room) ? piles[next++] : room);
+}
+
 var args = Args.create(
   "crimbo_26",
   `A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbo26 dump' or set them to an option such as 'crimbo26 targetpoi="Sober Demon"'. You can also set the preferences to set those options`,
@@ -3557,6 +3657,14 @@ var args = Args.create(
     }),
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set"
+    }),
+    scan: Args.flag({
+      help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
+      setting: "",
+    }),
+    minres: Args.number({
+      help: "Collect only gem piles with a known requirement at or above this level.",
+      setting: "",
     }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv"
@@ -3989,7 +4097,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       return;
     }
     var _iterator6 = _createForOfIteratorHelper5(
-      this.getRooms()
+      orderedTargets(this, wanted)
     ), _step6;
     try {
       for (_iterator6.s(); !(_step6 = _iterator6.n()).done; ) {
@@ -4069,7 +4177,11 @@ function main() {
   } else if (args.turns !== void 0) {
     labyrinth.stopAtTurn = (0, import_kolmafia6.myTurncount)() + args.turns;
   }
-  if (args.dump) {
+  if (args.scan) {
+    scanPiles(labyrinth);
+  } else if (args.minres !== undefined && (!Number.isInteger(args.minres) || args.minres < 0 || args.farm)) {
+    throw new Error("Use minres with a nonnegative integer for gem collection only.");
+  } else if (args.dump) {
     labyrinth.dumpRooms();
   } else if (args.zone) {
     labyrinth.printZones(args.zone);
