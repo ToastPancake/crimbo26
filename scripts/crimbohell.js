@@ -3558,6 +3558,10 @@ var args = Args.create(
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set"
     }),
+    diamonds: Args.flag({
+      help: "Ordinary neutral Gem Veins only. Add visit to use your mattock. No giant veins or booze trades.",
+      setting: ""
+    }),
     scan: Args.flag({
       help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
       setting: ""
@@ -4268,6 +4272,80 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     } finally {
       _iterator7.f();
     }
+  } }, { key: "diamondVeins", value: function diamondVeins() {
+    var neutral = this.getRooms().filter(
+      (room2) => ELEMENTS[room2[1] & 7] === "physical" && !this.isLocked(room2) && !this.isUsed(room2)
+    );
+    var veins = neutral.filter((room2) => Number(room2[3]) === 3);
+    var demons = neutral.filter((room2) => Number(room2[3]) === 5).length;
+    var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - this.keepAdvs, this.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
+    var route = veins.slice(0, budget);
+    (0, import_kolmafia6.print)(veins.length + " available neutral Gem Veins. Planned visits: " + route.length + " (1 adventure each). Giant veins excluded.", "blue");
+    (0, import_kolmafia6.print)("Shared neutral Sober Demons: " + demons + " (5 diamonds per trade, 1 booze and 1 adventure each, excluded).");
+    if (!args.visit) {
+      if (args.list) route.forEach((room2, i) => printStop(this, room2, {}, "Planned #" + (i + 1)));
+      (0, import_kolmafia6.print)("Preview only. Add visit to collect with the 7-Foot Dwarven mattock.");
+      return;
+    }
+    if (!route.length) return;
+    if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) throw new Error("Finish your current encounter first.");
+    var mattock = import_kolmafia6.Item.get("7-Foot Dwarven mattock");
+    var diamond = import_kolmafia6.Item.get("Hell diamond");
+    var weapon = import_kolmafia6.Slot.get("weapon");
+    var offhand = import_kolmafia6.Slot.get("off-hand");
+    var oldWeapon = (0, import_kolmafia6.equippedItem)(weapon);
+    var oldOffhand = (0, import_kolmafia6.equippedItem)(offhand);
+    if (oldWeapon !== mattock && !(0, import_kolmafia6.itemAmount)(mattock)) {
+      throw new Error("Put the 7-Foot Dwarven mattock in inventory or equip it first.");
+    }
+    var start = (0, import_kolmafia6.myTurncount)();
+    var initial = (0, import_kolmafia6.itemAmount)(diamond);
+    try {
+      if (oldWeapon !== mattock && !(0, import_kolmafia6.equip)(weapon, mattock)) {
+        throw new Error("Could not equip the 7-Foot Dwarven mattock.");
+      }
+      var _iterator8 = _createForOfIteratorHelper5(
+        route
+      ), _step8;
+      try {
+        for (_iterator8.s(); !(_step8 = _iterator8.n()).done; ) {
+          var room = _step8.value;
+          if (this.reachedTurnLimit() || (0, import_kolmafia6.myAdventures)() <= 0) break;
+          burnExcessMp(false);
+          if ((0, import_kolmafia6.equippedItem)(weapon) !== mattock) throw new Error("Mattock is no longer equipped.");
+          if (args.list) printStop(this, room, {}, "Visiting");
+          var before = (0, import_kolmafia6.myTurncount)();
+          var pos = this.getPos(room);
+          try {
+            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + pos, false);
+            var option = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
+            if (!option || /pick[ -]?axe|crimbonium|leave|walk away/i.test(option)) {
+              (0, import_kolmafia6.print)("No ordinary collection option at " + pos + ". Stopping. Options: " + JSON.stringify((0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)() : {}), "red");
+              break;
+            }
+            (0, import_kolmafia6.runChoice)(1);
+          } finally {
+            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+          }
+          if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0 || (0, import_kolmafia6.myTurncount)() !== before + 1) {
+            (0, import_kolmafia6.print)("Unexpected encounter or turn cost at " + pos + ". Stopping.", "red");
+            break;
+          }
+        }
+      } catch (err) {
+        _iterator8.e(err);
+      } finally {
+        _iterator8.f();
+      }
+    } finally {
+      if ((0, import_kolmafia6.equippedItem)(weapon) !== oldWeapon && !(0, import_kolmafia6.equip)(weapon, oldWeapon)) {
+        (0, import_kolmafia6.print)("Could not restore " + oldWeapon + ".", "red");
+      }
+      if ((0, import_kolmafia6.equippedItem)(offhand) !== oldOffhand && !(0, import_kolmafia6.equip)(offhand, oldOffhand)) {
+        (0, import_kolmafia6.print)("Could not restore " + oldOffhand + ".", "red");
+      }
+      (0, import_kolmafia6.print)("Hell diamonds gained: " + ((0, import_kolmafia6.itemAmount)(diamond) - initial) + ". Turns spent: " + ((0, import_kolmafia6.myTurncount)() - start) + ".", "blue");
+    }
   } }, { key: "dumpRooms", value: function dumpRooms() {
     var lines = [
       "# gateTower: id of the guard tower blocking this room",
@@ -4275,12 +4353,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       "# used: you already did this POI",
       "id	x	y	element	exits	zone	poiType	poiName	gateTower	locked	used	image"
     ];
-    var _iterator8 = _createForOfIteratorHelper5(
+    var _iterator9 = _createForOfIteratorHelper5(
       this.getRooms()
-    ), _step8;
+    ), _step9;
     try {
-      for (_iterator8.s(); !(_step8 = _iterator8.n()).done; ) {
-        var room = _step8.value;
+      for (_iterator9.s(); !(_step9 = _iterator9.n()).done; ) {
+        var room = _step9.value;
         var fields = [
           room[0],
           this.getX(room),
@@ -4298,9 +4376,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         lines.push(fields.join("	"));
       }
     } catch (err) {
-      _iterator8.e(err);
+      _iterator9.e(err);
     } finally {
-      _iterator8.f();
+      _iterator9.f();
     }
     (0, import_kolmafia6.bufferToFile)(`${lines.join("\n")}
 `, "crimbo26_poi_dump.tsv");
@@ -4325,7 +4403,12 @@ function main() {
   if (args.maxres && args.visit) {
     throw new Error("maxres is preview-only. Remove visit to plan or remove maxres to collect.");
   }
-  if (args.scan) {
+  if (args.diamonds) {
+    if (args.farm || args.scan || args.zone || args.dump || args.minres !== void 0 || args.maxres || args.turns !== void 0 && !Number.isInteger(args.turns)) {
+      throw new Error("Use diamonds with list, visit, noburn and whole-number turns only.");
+    }
+    labyrinth.diamondVeins();
+  } else if (args.scan) {
     scanPiles(labyrinth);
   } else if (args.minres !== void 0 && (!Number.isInteger(args.minres) || args.minres < 0 || args.farm)) {
     throw new Error("Use minres with a nonnegative integer for gem collection only.");
