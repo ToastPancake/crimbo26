@@ -91,6 +91,8 @@ const POI_TYPES = [
   "Helletype Terminal",
 ];
 
+const PILE_RESIST_PREF = "crimbo26PileResist";
+
 class HellLabyrinth {
   roomsFile = "crimbo26_rooms.txt";
   stateFile = "crimbo26_state.json";
@@ -99,6 +101,8 @@ class HellLabyrinth {
   protos: { [id: string]: { n: string } } = {};
   towers: { [id: string]: [number, number] } = {};
   used: number[] = [];
+  // What the resist of a pile was, "x,y" key
+  pileResist: Map<string, number> = new Map();
   stopAtTurn = Infinity; // Really need to use this more often, -1 is messy
   keepAdvs = 0; // Presumably, they don't want to continue when they're out of advs
   // Basically index
@@ -171,6 +175,12 @@ class HellLabyrinth {
   }
 
   getMinResist(room: MapRoom): number {
+    const known = this.pileResist.get(this.getPos(room));
+
+    if (known !== undefined) {
+      return known;
+    }
+
     // Gem pile needs 1 resist per ~45 tiles
     return Math.round(
       (Math.abs(this.getX(room)) + Math.abs(this.getY(room))) / 45,
@@ -463,11 +473,12 @@ class HellLabyrinth {
 
     if (!handlingChoice()) {
       // Try the page text if we can see something, otherwise let us guess
-      const requires = page.match(/\((requires \d+ [a-zA-Z ]+)\)/);
+      const requires = page.match(/\((requires (\d+) [a-zA-Z ]+)\)/);
       const name = this.getPoiName(room).replace(/^(A|An|The) /, "");
       let reason = `No choice at ${this.getPos(room)}? You likely failed a ${ELEMENTS[room[1] & 7]} resistance test.`;
 
       if (requires) {
+        this.pileResist.set(this.getPos(room), parseInt(requires[2]));
         reason = `The <font color="${ELEMENT_COLORS[ELEMENTS[room[1] & 7]]}">${name}</font> at ${this.getPos(room)} ${requires[1]}`;
       } else if (myAdventures() <= 0) {
         reason = `${name} has no choice at ${this.getPos(room)}, <font color="red">NOTE: You're out of adventures.</font>`;
@@ -499,6 +510,19 @@ class HellLabyrinth {
   }
 
   visitPois(targets: string[]) {
+    // Load from pref
+    for (const entry of getProperty(PILE_RESIST_PREF).split(",")) {
+      const [x, y, resist] = entry.split(":");
+      const room = this.rooms.get(
+        (parseInt(y) + 666) * 1333 + parseInt(x) + 666,
+      );
+
+      // Don't load rooms we already used
+      if (room && !this.isUsed(room)) {
+        this.pileResist.set(`${x},${y}`, parseInt(resist));
+      }
+    }
+
     const poiNames = [
       ...new Set(
         this.getRooms()
@@ -589,18 +613,27 @@ class HellLabyrinth {
       printHtml(line);
     }
 
-    for (const room of toVisit) {
-      if (myAdventures() <= 0) {
-        print(`Not continuing, you're out of adventures.`, "red");
-        return;
-      }
+    try {
+      for (const room of toVisit) {
+        if (myAdventures() <= 0) {
+          print(`Not continuing, you're out of adventures.`, "red");
+          return;
+        }
 
-      if (this.reachedTurnLimit()) {
-        print(`Reached turn limit of ${args.turns}`, "blue");
-        return;
-      }
+        if (this.reachedTurnLimit()) {
+          print(`Reached turn limit of ${args.turns}`, "blue");
+          return;
+        }
 
-      this.visitPoi(room);
+        this.visitPoi(room);
+      }
+    } finally {
+      setProperty(
+        PILE_RESIST_PREF,
+        [...this.pileResist]
+          .map(([pos, resist]) => `${pos.replace(",", ":")}:${resist}`)
+          .join(","),
+      );
     }
   }
 
