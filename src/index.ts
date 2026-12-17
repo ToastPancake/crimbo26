@@ -32,13 +32,13 @@ import { Args } from "./GrimArgs";
 
 const args = Args.create(
   "crimbo_26",
-  "A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbo26 dump' or set them to an option such as 'crimbo26 targetpoi=\"Sober Demon\"'. You can also set the preferences to set those options",
+  "A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbohell dump' or set them to an option such as 'crimbohell targetpoi=\"Sober Demon\"'. You can also set the preferences to set those options",
   {
     zone: Args.string({
       help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
     }),
     targetpoi: Args.strings({
-      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. 'hot gems'",
+      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. Eg 'targetpoi=\"sober demon, meat mound\"'",
       default: [
         "Pile of Spooky Gems",
         "Pile of Sleaze Gems",
@@ -297,7 +297,7 @@ function estimatePiles(map: HellLabyrinth, piles: MapRoom[], cache: Requirements
   print("Excluded: " + below + " below minres, " + blocked + " need more resistance, " +
     over + " beyond turn budget, " + unknown + " unknown.");
   if (unknown) {
-    print("Run crimbo26 scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
+    print("Run crimbohell scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
   }
   if (others && args.minres === undefined) {
     print(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
