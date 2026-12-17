@@ -62,6 +62,14 @@ const args = Args.create(
       help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
       setting: "",
     }),
+    list: Args.flag({
+      help: "Print planned stops or each actual POI attempt with coordinates and cached requirements.",
+      setting: "",
+    }),
+    maxres: Args.flag({
+      help: "Preview with unlimited resistance. Combine with list to see even piles beyond the turn budget.",
+      setting: "",
+    }),
     visit: Args.flag({
       help: "Spend turns on selected POIs or farming. Without visit, gem collection only prints an estimate.",
       setting: "",
@@ -197,8 +205,17 @@ function scanPiles(map: HellLabyrinth) {
   print("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
 }
 
-function orderedTargets(map: HellLabyrinth, wanted: string[]) {
-  const cache = readRequirements();
+function printStop(map: HellLabyrinth, room: MapRoom, cache: Requirements, label: string) {
+  let line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room);
+  if (isPile(map, room)) {
+    const level = requirement(cache, pileKey(map, room));
+    line += level < 0 ? " | requirement unknown" :
+      " | requires " + level + " | ~" + (2 * level) + " gems";
+  }
+  print(line);
+}
+
+function orderedTargets(map: HellLabyrinth, wanted: string[], cache: Requirements) {
   const rank = (room: MapRoom) => requirement(cache, pileKey(map, room));
   const rooms = map.getRooms().filter((room) =>
     wanted.includes(map.getPoiName(room)) && !map.isUsed(room) && !map.isLocked(room)
@@ -208,6 +225,11 @@ function orderedTargets(map: HellLabyrinth, wanted: string[]) {
   piles.sort((a, b) => rank(b) - rank(a));
   if (!args.visit) {
     estimatePiles(map, piles, cache, rooms.length - piles.length);
+    if (args.list && args.minres === undefined) {
+      rooms.filter((room) => !isPile(map, room)).forEach((room) =>
+        printStop(map, room, cache, "Non-gem target")
+      );
+    }
     return [];
   }
   if (args.minres !== undefined) {
@@ -223,7 +245,7 @@ function orderedTargets(map: HellLabyrinth, wanted: string[]) {
 function estimatePiles(map: HellLabyrinth, piles: MapRoom[], cache: Requirements, others: number) {
   const elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
   const totals = elements.map((element) => ({
-    element, resistance: numericModifier(element + " Resistance"), gems: 0, turns: 0,
+    element, resistance: numericModifier(element + " Resistance"), gems: 0, turns: 0, highest: -1,
   }));
   const budget = Math.max(0, Math.min(myAdventures() - map.keepAdvs, map.stopAtTurn - myTurncount()));
   let turns = 0;
@@ -233,20 +255,28 @@ function estimatePiles(map: HellLabyrinth, piles: MapRoom[], cache: Requirements
   let below = 0;
   let over = 0;
 
-  // Simulate the same descending order using the equipment worn right now.
+  // Track peaks across matching piles even when today's turn budget is exhausted.
   piles.forEach((room) => {
     const level = requirement(cache, pileKey(map, room));
     const name = map.getPoiName(room).toLowerCase();
     const row = totals.find((entry) => name.includes(entry.element.toLowerCase() + " gems"));
     if (level < 0 || !row) {
       unknown++;
-    } else if (args.minres !== undefined && level < args.minres) {
+      if (args.list && args.minres === undefined) printStop(map, room, cache, "Unestimated");
+      return;
+    }
+    if (args.minres !== undefined && level < args.minres) {
       below++;
-    } else if (row.resistance < level) {
+      return;
+    }
+    row.highest = Math.max(row.highest, level);
+    if (!args.maxres && row.resistance < level) {
       blocked++;
     } else if (turns >= budget) {
       over++;
+      if (args.list && args.maxres) printStop(map, room, cache, "Beyond budget");
     } else {
+      if (args.list) printStop(map, room, cache, "Planned #" + (turns + 1));
       row.gems += 2 * level;
       row.turns++;
       turns++;
@@ -254,10 +284,14 @@ function estimatePiles(map: HellLabyrinth, piles: MapRoom[], cache: Requirements
     }
   });
 
-  print("Estimate only: 2 gems per required resistance, 1 turn per pile. Current gear and buffs.", "blue");
+  print("Estimate only: 2 gems per required resistance, 1 turn per pile. " +
+    (args.maxres ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
   const turnText = (n: number) => n + (n === 1 ? " turn" : " turns");
   totals.forEach((row) => {
-    print(row.element + " (res " + row.resistance + "): " + row.gems + " gems, " + turnText(row.turns));
+    const peak = args.list || args.maxres
+      ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest)
+      : "";
+    print(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
   });
   print("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
   print("Excluded: " + below + " below minres, " + blocked + " need more resistance, " +
@@ -268,7 +302,7 @@ function estimatePiles(map: HellLabyrinth, piles: MapRoom[], cache: Requirements
   if (others && args.minres === undefined) {
     print(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
   }
-  print("Add visit to spend turns.");
+  print(args.maxres ? "Remove maxres and add visit to collect with actual resistance." : "Add visit to spend turns.");
 }
 
 class HellLabyrinth {
@@ -739,7 +773,8 @@ class HellLabyrinth {
       return;
     }
 
-    for (const room of orderedTargets(this, wanted)) {
+    const cache = readRequirements();
+    for (const room of orderedTargets(this, wanted, cache)) {
       if (myAdventures() <= 0) {
         print(`Not continuing, you're out of adventures.`, "red");
         return;
@@ -750,6 +785,7 @@ class HellLabyrinth {
         return;
       }
 
+      if (args.list) printStop(this, room, cache, "Visiting");
       this.visitPoi(room);
     }
   }
@@ -806,6 +842,9 @@ export function main(argString: string = "") {
     labyrinth.stopAtTurn = myTurncount() + args.turns;
   }
 
+  if (args.maxres && args.visit) {
+    throw new Error("maxres is preview-only. Remove visit to plan or remove maxres to collect.");
+  }
   if (args.scan) {
     scanPiles(labyrinth);
   } else if (args.minres !== undefined && (!Number.isInteger(args.minres) || args.minres < 0 || args.farm)) {
