@@ -18,10 +18,10 @@ Collection with `visit` visits known requirements from highest to lowest, then u
 
 ## Hell diamonds
 
-- `crimbohell diamonds list turns=10` previews ten ordinary Gem Veins in neutral (physical) rooms. Each costs one adventure. Only unlocked, unused veins are considered. This mode has its own targets and ignores `targetpoi`.
-- `crimbohell diamonds visit list turns=1` tries one vein and reports the actual change in Hell diamonds and turns. Start here to verify the choice. Remove `list` for less output or use `turns=-50` to leave 50 adventures. Without a limit the route can use all adventures.
-- The script equips the 7-Foot Dwarven mattock from inventory, then attempts to restore both hands. It never buys one. It expects choice 1 and stops if missing or labeled as a pickaxe or exit option, or if the turn cost differs from one. `noburn` disables the usual MP burning.
-- Giant veins, elemental piles and Sober Demons are excluded. Neutral Sober Demons are counted separately because they are shared and require booze. Availability can change after the map refresh.
+- `crimbohell diamonds list turns=10` previews unused, unlocked neutral Sober Demons first and lists ordinary neutral Gem Veins as backups. The map cannot tell which drink is needed or guarantee a shared demon will still be there. The preview makes no trades or purchases. It estimates 5 diamonds per successful trade and an average of 4.5 per mattock vein (3–6). Both cost one turn.
+- `crimbohell diamonds visit list turns=10` checks the requested booze at each demon. By default it only trades inventory drinks with a positive KoLmafia mall price of at most 100 Meat. Missing, unknown-price, expensive or unavailable offers are skipped. The remaining turn budget goes to veins. Giant veins and elemental rooms are excluded.
+- `demonprice=50` changes the per-drink limit. `demonprice=0` skips demons. `demonbuy=true` allows buying one missing drink per offer at or below that limit. A shared demon could disappear after a purchase. Use `turns` to bound the run. Without a turn limit, all available adventures may be spent.
+- The 7-Foot Dwarven mattock is required only when moving to veins. The script equips it from inventory and attempts to restore both hands afterward. It stops on a missing or pickaxe-labeled vein choice or an unexpected turn cost. `turns=-50` leaves 50 adventures and `noburn` disables MP burning. This mode ignores `targetpoi`.
 
 ## Mana burning
 
@@ -38,7 +38,7 @@ Use `crimbohell visit noburn` to skip burning for one run. Previews and scans ne
 Run `crimbohell help` for the options.
 
 - `targetpoi` - comma separated POI types to visit, requires whole names and only one match. Can't do just "gem"
-- `demonprice` - for 'A Sober Demon', max worth of a drink to consider giving to that demon. Doesn't buy from mall. Defaults to 100
+- `demonprice` - for 'A Sober Demon', max worth of a drink to consider giving to that demon. Defaults to 100. Purchases require `demonbuy=true`.
 - `zone` - Find zones by their initials (abc) or from the full (or partial) name. Can do "ab" and it'll assume the last letter is * for wildcard
 - `visit farm=abc` - Not recommended, super basic farming script. Not intended for public use but I'm too lazy to strip it out
 - `dump` - writes a dump of raw data to `crimbo26_poi_dump.tsv`
