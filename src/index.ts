@@ -107,7 +107,8 @@ function pileKey(map: HellLabyrinth, room: MapRoom) {
 }
 
 function isPile(map: HellLabyrinth, room: MapRoom) {
-  return /^Pile of (hot|cold|spooky|stench|sleaze) Gems$/i.test(map.getPoiName(room));
+  // Prototype 7 is a pile. Display names can include articles or markup.
+  return Number(room[3]) === 7 || /\bpile of (hot|cold|spooky|stench|sleaze) gems\b/i.test(map.getPoiName(room));
 }
 
 function readRequirements(): Requirements {
@@ -142,8 +143,20 @@ function scanPiles(map: HellLabyrinth) {
   let found = 0;
   let cached = 0;
   let unknown = 0;
-  for (const room of map.getRooms()) {
-    if (!isPile(map, room) || map.isUsed(room) || map.isLocked(room)) continue;
+  const rooms = map.getRooms();
+  const piles = rooms.filter((room) => isPile(map, room));
+  const unused = piles.filter((room) => !map.isUsed(room));
+  const available = unused.filter((room) => !map.isLocked(room));
+  print("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " +
+    (piles.length - unused.length) + " used, " + (unused.length - available.length) +
+    " locked, " + available.length + " to check.");
+  if (!piles.length) {
+    const examples = rooms.filter((room) => /gem|pile/i.test(map.getPoiName(room)))
+      .slice(0, 5).map((room) => room[3] + " " + map.getPoiName(room));
+    print("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
+    return;
+  }
+  for (const room of available) {
     const key = pileKey(map, room);
     let level = requirement(cache, key);
     if (level >= 0) {
@@ -230,8 +243,11 @@ class HellLabyrinth {
     if (state !== "") {
       const json = JSON.parse(state);
 
-      this.seq = json.seq;
-      this.protos = json.protos;
+      // A missing room file must not resume from the previous map cursor.
+      if (this.rooms.size > 0) {
+        this.seq = json.seq;
+        this.protos = json.protos;
+      }
     }
   }
 
@@ -334,7 +350,16 @@ class HellLabyrinth {
       return "";
     }
 
-    return room[4] || this.protos[room[3]]?.n || "";
+    const name = room[4] || this.protos[room[3]]?.n || "";
+    if (Number(room[3]) !== 7 && !/pile/i.test(name)) return name;
+    const plain = name.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ").trim();
+    if (Number(room[3]) === 7 && (!plain || /^(?:a |the )?pile of gems$/i.test(plain))) {
+      const element = ELEMENTS[room[1] & 7];
+      if (element && element !== "physical") {
+        return "Pile of " + element.charAt(0).toUpperCase() + element.slice(1) + " Gems";
+      }
+    }
+    return plain;
   }
 
   /**
