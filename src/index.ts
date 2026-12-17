@@ -165,11 +165,16 @@ class HellLabyrinth {
     const rooms = [...this.rooms.values()];
 
     // Furthest out first, so that we try the highest rewards first, before getting the lower
-    rooms.sort((a, b) => {
-      return this.getX(b) + this.getY(b) - (this.getX(a) + this.getY(a));
-    });
+    rooms.sort((a, b) => this.getMinResist(b) - this.getMinResist(a));
 
     return rooms;
+  }
+
+  getMinResist(room: MapRoom): number {
+    // Gem pile needs 1 resist per ~45 tiles
+    return Math.round(
+      (Math.abs(this.getX(room)) + Math.abs(this.getY(room))) / 45,
+    );
   }
 
   getX(room: MapRoom): number {
@@ -544,6 +549,9 @@ class HellLabyrinth {
       return;
     }
 
+    const toVisit: MapRoom[] = [];
+    const skipped: string[] = [];
+
     for (const room of this.getRooms()) {
       if (!wanted.includes(this.getPoiName(room))) {
         continue;
@@ -553,6 +561,35 @@ class HellLabyrinth {
         continue;
       }
 
+      const element = ELEMENTS[room[1] & 7];
+      const resist = numericModifier(`${element} Resistance`);
+
+      // If gem pile and not enough resist
+      if (room[3] === 7 && resist < this.getMinResist(room)) {
+        skipped.push(
+          `<font color="gray">Skipping ${this.getPoiName(room)} at ${this.getPos(room)}, needs at least <font color="${ELEMENT_COLORS[element]}">${this.getMinResist(room)} ${element} resistance</font>, you have ${resist}</font>`,
+        );
+
+        continue;
+      }
+
+      toVisit.push(room);
+    }
+
+    if (skipped.length > 10) {
+      // Deletes everything between the first 5 and last 5 and replaces with a string
+      skipped.splice(
+        5,
+        skipped.length - 10,
+        `<font color="gray">(${skipped.length - 10} piles skipped...)</font>`,
+      );
+    }
+
+    for (const line of skipped) {
+      printHtml(line);
+    }
+
+    for (const room of toVisit) {
       if (myAdventures() <= 0) {
         print(`Not continuing, you're out of adventures.`, "red");
         return;
