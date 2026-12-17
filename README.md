@@ -1,10 +1,12 @@
 Script for the Crimbo 26 Hell Labyrinth. By default it goes round the map and picks up every gem pile you haven't done yet. This is a res test, you need to maximize for res first.
 
+This script was formerly saved as `crimbo26.js` but is now renamed to `crimbohell.js` to prevent a relay script conflict.
+
 ```
 git checkout libraryaddict/crimbo26 release
 ```
 
-Then run `crimbo26`, or `crimbo26 help` for the options.
+Then run `crimbohell`, or `crimbohell help` for the options.
 
 - `targetpoi` - comma separated POI types to visit, requires whole names and only one match. Can't do just "gem"
 - `demonprice` - for 'A Sober Demon', max worth of a drink to consider giving to that demon. Doesn't buy from mall. Defaults to 100
