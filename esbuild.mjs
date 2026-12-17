@@ -18,7 +18,7 @@ await esbuild.build({
   entryPoints: ["src/index.ts"],
   bundle: true,
   format: "cjs",
-  outfile: "built/scripts/crimbo26.js",
+  outfile: "built/scripts/crimbohell.js",
   external: ["kolmafia"],
   plugins: [babelPlugin],
 });
