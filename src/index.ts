@@ -62,6 +62,10 @@ const args = Args.create(
       help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
       setting: "",
     }),
+    visit: Args.flag({
+      help: "Spend turns on selected POIs or farming. Without visit, gem collection only prints an estimate.",
+      setting: "",
+    }),
     minres: Args.number({
       help: "Collect only gem piles with a known requirement at or above this level.",
       setting: "",
@@ -202,6 +206,10 @@ function orderedTargets(map: HellLabyrinth, wanted: string[]) {
   const piles = rooms.filter((room) => isPile(map, room));
   // Preserve the old distance order on ties, and non-pile positions in mixed runs.
   piles.sort((a, b) => rank(b) - rank(a));
+  if (!args.visit) {
+    estimatePiles(map, piles, cache, rooms.length - piles.length);
+    return [];
+  }
   if (args.minres !== undefined) {
     const minimum = args.minres;
     const selected = piles.filter((room) => rank(room) >= minimum);
@@ -210,6 +218,57 @@ function orderedTargets(map: HellLabyrinth, wanted: string[]) {
   }
   let next = 0;
   return rooms.map((room) => isPile(map, room) ? piles[next++] : room);
+}
+
+function estimatePiles(map: HellLabyrinth, piles: MapRoom[], cache: Requirements, others: number) {
+  const elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
+  const totals = elements.map((element) => ({
+    element, resistance: numericModifier(element + " Resistance"), gems: 0, turns: 0,
+  }));
+  const budget = Math.max(0, Math.min(myAdventures() - map.keepAdvs, map.stopAtTurn - myTurncount()));
+  let turns = 0;
+  let gems = 0;
+  let unknown = 0;
+  let blocked = 0;
+  let below = 0;
+  let over = 0;
+
+  // Simulate the same descending order using the equipment worn right now.
+  piles.forEach((room) => {
+    const level = requirement(cache, pileKey(map, room));
+    const name = map.getPoiName(room).toLowerCase();
+    const row = totals.find((entry) => name.includes(entry.element.toLowerCase() + " gems"));
+    if (level < 0 || !row) {
+      unknown++;
+    } else if (args.minres !== undefined && level < args.minres) {
+      below++;
+    } else if (row.resistance < level) {
+      blocked++;
+    } else if (turns >= budget) {
+      over++;
+    } else {
+      row.gems += 2 * level;
+      row.turns++;
+      turns++;
+      gems += 2 * level;
+    }
+  });
+
+  print("Estimate only: 2 gems per required resistance, 1 turn per pile. Current gear and buffs.", "blue");
+  const turnText = (n: number) => n + (n === 1 ? " turn" : " turns");
+  totals.forEach((row) => {
+    print(row.element + " (res " + row.resistance + "): " + row.gems + " gems, " + turnText(row.turns));
+  });
+  print("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
+  print("Excluded: " + below + " below minres, " + blocked + " need more resistance, " +
+    over + " beyond turn budget, " + unknown + " unknown.");
+  if (unknown) {
+    print("Run crimbo26 scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
+  }
+  if (others && args.minres === undefined) {
+    print(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
+  }
+  print("Add visit to spend turns.");
 }
 
 class HellLabyrinth {
@@ -644,6 +703,9 @@ class HellLabyrinth {
         ` ${poi.toLowerCase()} `.includes(search),
       );
 
+      // A partial map may not have all five default pile types yet.
+      if (!matches.length && /^pile of (hot|cold|spooky|stench|sleaze) gems$/i.test(target)) continue;
+
       // Exactly one match, don't let "gem" get everything
       if (matches.length === 1) {
         wanted.push(matches[0]);
@@ -753,7 +815,8 @@ export function main(argString: string = "") {
   } else if (args.zone) {
     labyrinth.printZones(args.zone);
   } else if (args.farm) {
-    labyrinth.farmZone(args.farm);
+    if (args.visit) labyrinth.farmZone(args.farm);
+    else print("Add visit to spend turns farming.", "red");
   } else {
     labyrinth.visitPois(args.targetpoi);
   }
