@@ -14,6 +14,7 @@ import {
   myAdventures,
   myHp,
   myMaxhp,
+  myMaxmp,
   myMp,
   myTurncount,
   numericModifier,
@@ -68,6 +69,10 @@ const args = Args.create(
     }),
     maxres: Args.flag({
       help: "Preview with unlimited resistance. Combine with list to see even piles beyond the turn budget.",
+      setting: "",
+    }),
+    noburn: Args.flag({
+      help: "Skip automatic KoLmafia mana burning during this visit.",
       setting: "",
     }),
     visit: Args.flag({
@@ -203,6 +208,45 @@ function scanPiles(map: HellLabyrinth) {
     print(key + " requires " + level, "blue");
   }
   print("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
+}
+
+// Direct Crimbo requests bypass the usual between-adventure mana check.
+// Manual "burn extra" skips the automatic trigger, so check it here.
+function burnExcessMp(combat: boolean) {
+  if (!args.visit || args.noburn || handlingChoice() || currentRound() > 0) return;
+  const threshold = parseFloat(getProperty("manaBurningThreshold"));
+  const trigger = parseFloat(getProperty("manaBurningTrigger"));
+  const recovery = parseFloat(getProperty("mpAutoRecovery"));
+  const max = myMaxmp();
+  if (!(threshold >= 0) || !(max > 0) || !(myMp() >= Math.floor(trigger * max))) return;
+
+  const minimum = Math.floor(Math.max(threshold, recovery) * max) + 1;
+  const reserve = combat ? Math.max(101, minimum) : minimum;
+  if (!(myMp() > reserve)) return;
+
+  // BurnMpCommand calls recoverHP first. Suppress unrelated recovery, effect
+  // removal and arbitrary fallback commands, but keep native buffs and summons.
+  const overrides: Record<string, string> = {
+    hpAutoRecovery: "-0.05",
+    recoveryScript: "",
+    removeMalignantEffects: "false",
+    lastChanceBurn: "",
+  };
+  const saved: Record<string, string> = {};
+  try {
+    Object.keys(overrides).forEach((key) => {
+      const old = getProperty(key);
+      if (old !== overrides[key]) {
+        saved[key] = old;
+        setProperty(key, overrides[key]);
+      }
+    });
+    if (!cliExecute(reserve > minimum ? "burn -" + reserve : "burn extra")) {
+      throw new Error("KoLmafia mana burning failed. Stopping before the next visit.");
+    }
+  } finally {
+    Object.keys(saved).forEach((key) => setProperty(key, saved[key]));
+  }
 }
 
 function printStop(map: HellLabyrinth, room: MapRoom, cache: Requirements, label: string) {
@@ -592,6 +636,7 @@ class HellLabyrinth {
         );
       }
 
+      burnExcessMp(true);
       // Farm farm farm
       if (tower) {
         visitUrl(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
@@ -774,6 +819,7 @@ class HellLabyrinth {
     }
 
     const cache = readRequirements();
+    let lastBurnCheck = -1;
     for (const room of orderedTargets(this, wanted, cache)) {
       if (myAdventures() <= 0) {
         print(`Not continuing, you're out of adventures.`, "red");
@@ -785,6 +831,10 @@ class HellLabyrinth {
         return;
       }
 
+      if (lastBurnCheck !== myTurncount()) {
+        lastBurnCheck = myTurncount();
+        burnExcessMp(false);
+      }
       if (args.list) printStop(this, room, cache, "Visiting");
       this.visitPoi(room);
     }

@@ -16,6 +16,12 @@ The preview assumes two gems per required resistance level and one turn per elig
 
 Collection with `visit` visits known requirements from highest to lowest, then unknowns. Ties use the previous x+y order. With `minres`, unknown piles and non-pile POIs are excluded. Without a turn limit, collection may use all your adventures.
 
+## Mana burning
+
+During `visit`, the script checks KoLmafia's mana burning settings before the first POI and once per new turn before the next attempt. It also checks before farm fights, keeping at least 101 MP for combat. Start with your desired buffs active. KoLmafia can extend them and use its normal summon and non-mood settings. A negative `manaBurningThreshold` disables burning. The reserve follows the higher of that threshold and `mpAutoRecovery`.
+
+Use `crimbohell visit noburn` to skip burning for one run. Previews and scans never burn MP. During the burn command only, the script temporarily disables HP auto-recovery, recovery scripts, malignant effect removal and custom `lastChanceBurn` commands, restoring the previous settings afterward.
+
 ## Listing stops
 
 - `crimbohell list` prints planned stops with coordinates, pile names, required resistance and estimated gems. It also labels unestimated targets separately.
