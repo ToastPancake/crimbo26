@@ -3548,7 +3548,7 @@ var args = Args.create(
       ]
     }),
     demonprice: Args.number({
-      help: "Max mall price of an item for 'A Sober Demon'",
+      help: "Maximum Meat per Sober Demon drink. Set to 0 to skip demons.",
       default: 100
     }),
     demonbuy: Args.boolean({
@@ -3559,7 +3559,7 @@ var args = Args.create(
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set"
     }),
     diamonds: Args.flag({
-      help: "Ordinary neutral Gem Veins only. Add visit to use your mattock. No giant veins or booze trades.",
+      help: "Try affordable neutral Sober Demons first, then ordinary neutral Gem Veins with your mattock.",
       setting: ""
     }),
     scan: Args.flag({
@@ -4129,9 +4129,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
   } }, { key: "reachedTurnLimit", value: function reachedTurnLimit() {
     return (0, import_kolmafia6.myTurncount)() >= this.stopAtTurn || (0, import_kolmafia6.myAdventures)() <= this.keepAdvs;
   } }, { key: "shouldFeedDemon", value: function shouldFeedDemon(page, room) {
+    if (args.demonprice <= 0) return false;
     var match = page.match(/descitem\((\d+)\)/);
-    if (import_kolmafia6.sessionStorage.getItem("checkedMall") !== "true") {
-      import_kolmafia6.sessionStorage.setItem("checkedmall", "true");
+    if (!args.diamonds && import_kolmafia6.sessionStorage.getItem("checkedMall") !== "true") {
+      import_kolmafia6.sessionStorage.setItem("checkedMall", "true");
       (0, import_kolmafia6.cliExecute)("mallcheck");
     }
     if (!match) {
@@ -4142,17 +4143,22 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       return false;
     }
     var item = (0, import_kolmafia6.descToItem)(match[1]);
-    if ((0, import_kolmafia6.historicalPrice)(item) > args.demonprice) {
+    if (args.diamonds && !(item.inebriety > 0)) {
+      (0, import_kolmafia6.print)("Unrecognized booze request at " + this.getPos(room) + ". Skipping.", "gray");
+      return false;
+    }
+    var price = args.diamonds ? (0, import_kolmafia6.mallPrice)(item) : (0, import_kolmafia6.historicalPrice)(item);
+    if (!(price > 0 && price <= args.demonprice)) {
       (0, import_kolmafia6.print)(
-        `Demon wants ${item} but that's ${(0, import_kolmafia6.historicalPrice)(item)} meat, skipping`,
+        `Demon wants ${item} (price ${price}, cap ${args.demonprice}). Skipping`,
         "gray"
       );
       return false;
     }
     if ((0, import_kolmafia6.itemAmount)(item) === 0) {
       if (args.demonbuy) {
-        var result = (0, import_kolmafia6.buy)(item, 1);
-        if (result) {
+        var result = (0, import_kolmafia6.buy)(item, 1, args.demonprice);
+        if (result && (0, import_kolmafia6.itemAmount)(item) > 0) {
           (0, import_kolmafia6.print)(`Demon wanted ${item} which you now have...`, "gray");
           return true;
         }
@@ -4277,17 +4283,26 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       (room2) => ELEMENTS[room2[1] & 7] === "physical" && !this.isLocked(room2) && !this.isUsed(room2)
     );
     var veins = neutral.filter((room2) => Number(room2[3]) === 3);
-    var demons = neutral.filter((room2) => Number(room2[3]) === 5).length;
+    var demons = args.demonprice > 0 ? neutral.filter((room2) => Number(room2[3]) === 5) : [];
     var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - this.keepAdvs, this.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
-    var route = veins.slice(0, budget);
-    (0, import_kolmafia6.print)(veins.length + " available neutral Gem Veins. Planned visits: " + route.length + " (1 adventure each). Giant veins excluded.", "blue");
-    (0, import_kolmafia6.print)("Shared neutral Sober Demons: " + demons + " (5 diamonds per trade, 1 booze and 1 adventure each, excluded).");
+    var trades = Math.min(demons.length, budget);
+    var fallback = Math.min(veins.length, budget);
+    var best = trades * 5 + Math.min(veins.length, budget - trades) * 4.5;
+    (0, import_kolmafia6.print)(veins.length + " available neutral Gem Veins. Shared neutral Sober Demon candidates: " + demons.length + ". Giant veins excluded.", "blue");
+    if (demons.length) {
+      (0, import_kolmafia6.print)("First try drinks up to " + args.demonprice + " Meat (" + (args.demonbuy ? "purchases enabled" : "inventory only") + "). Shared trades may disappear.");
+    }
     if (!args.visit) {
-      if (args.list) route.forEach((room2, i) => printStop(this, room2, {}, "Planned #" + (i + 1)));
-      (0, import_kolmafia6.print)("Preview only. Add visit to collect with the 7-Foot Dwarven mattock.");
+      (0, import_kolmafia6.print)("Veins alone: ~" + fallback * 4.5 + " diamonds in " + fallback + " turns.");
+      if (trades) (0, import_kolmafia6.print)("With " + trades + " successful trades: ~" + best + " diamonds in " + Math.min(budget, veins.length + trades) + " turns.");
+      if (args.list) {
+        demons.slice(0, trades).forEach((room2, i) => printStop(this, room2, {}, "Candidate #" + (i + 1)));
+        veins.slice(0, fallback).forEach((room2, i) => printStop(this, room2, {}, "Fallback #" + (i + 1)));
+      }
+      (0, import_kolmafia6.print)("Preview only. Add visit to check requests and collect.");
       return;
     }
-    if (!route.length) return;
+    if (!trades && !fallback) return;
     if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) throw new Error("Finish your current encounter first.");
     var mattock = import_kolmafia6.Item.get("7-Foot Dwarven mattock");
     var diamond = import_kolmafia6.Item.get("Hell diamond");
@@ -4295,47 +4310,91 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     var offhand = import_kolmafia6.Slot.get("off-hand");
     var oldWeapon = (0, import_kolmafia6.equippedItem)(weapon);
     var oldOffhand = (0, import_kolmafia6.equippedItem)(offhand);
-    if (oldWeapon !== mattock && !(0, import_kolmafia6.itemAmount)(mattock)) {
-      throw new Error("Put the 7-Foot Dwarven mattock in inventory or equip it first.");
-    }
     var start = (0, import_kolmafia6.myTurncount)();
     var initial = (0, import_kolmafia6.itemAmount)(diamond);
+    var lastBurn = -1;
+    var completed = 0;
     try {
-      if (oldWeapon !== mattock && !(0, import_kolmafia6.equip)(weapon, mattock)) {
-        throw new Error("Could not equip the 7-Foot Dwarven mattock.");
-      }
       var _iterator8 = _createForOfIteratorHelper5(
-        route
+        demons
       ), _step8;
       try {
         for (_iterator8.s(); !(_step8 = _iterator8.n()).done; ) {
           var room = _step8.value;
           if (this.reachedTurnLimit() || (0, import_kolmafia6.myAdventures)() <= 0) break;
-          burnExcessMp(false);
-          if ((0, import_kolmafia6.equippedItem)(weapon) !== mattock) throw new Error("Mattock is no longer equipped.");
-          if (args.list) printStop(this, room, {}, "Visiting");
           var before = (0, import_kolmafia6.myTurncount)();
+          if (lastBurn !== before) {
+            burnExcessMp(false);
+            lastBurn = before;
+          }
+          if (args.list) printStop(this, room, {}, "Checking");
           var pos = this.getPos(room);
+          var url = "crimbo26.php?action=poi&pos=" + pos;
           try {
-            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + pos, false);
-            var option = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
-            if (!option || /pick[ -]?axe|crimbonium|leave|walk away/i.test(option)) {
-              (0, import_kolmafia6.print)("No ordinary collection option at " + pos + ". Stopping. Options: " + JSON.stringify((0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)() : {}), "red");
+            var page = (0, import_kolmafia6.visitUrl)(url, false);
+            var offer = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
+            if (offer && !/leave|walk away/i.test(offer) && this.shouldFeedDemon(page, room)) {
+              var _current$match, _page$match;
+              var current = (0, import_kolmafia6.handlingChoice)() ? page : (0, import_kolmafia6.visitUrl)(url, false);
+              var option = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
+              if (option && !/leave|walk away/i.test(option) && ((_current$match = current.match(/descitem\((\d+)\)/)) === null || _current$match === void 0 ? void 0 : _current$match[1]) === ((_page$match = page.match(/descitem\((\d+)\)/)) === null || _page$match === void 0 ? void 0 : _page$match[1])) {
+                if (args.list) printStop(this, room, {}, "Trading");
+                (0, import_kolmafia6.runChoice)(1);
+              }
+            }
+          } finally {
+            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+          }
+          var spent = (0, import_kolmafia6.myTurncount)() - before;
+          if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0 || spent < 0 || spent > 1) {
+            throw new Error("Unexpected Sober Demon result at " + pos + ". Stopping.");
+          }
+          if (spent === 1) completed++;
+        }
+      } catch (err) {
+        _iterator8.e(err);
+      } finally {
+        _iterator8.f();
+      }
+      if (!veins.length || this.reachedTurnLimit() || (0, import_kolmafia6.myAdventures)() <= 0) return;
+      if (oldWeapon !== mattock && !(0, import_kolmafia6.itemAmount)(mattock)) {
+        throw new Error("Put the 7-Foot Dwarven mattock in inventory or equip it first.");
+      }
+      if (oldWeapon !== mattock && !(0, import_kolmafia6.equip)(weapon, mattock)) {
+        throw new Error("Could not equip the 7-Foot Dwarven mattock.");
+      }
+      var _iterator9 = _createForOfIteratorHelper5(
+        veins
+      ), _step9;
+      try {
+        for (_iterator9.s(); !(_step9 = _iterator9.n()).done; ) {
+          var _room = _step9.value;
+          if (this.reachedTurnLimit() || (0, import_kolmafia6.myAdventures)() <= 0) break;
+          if (lastBurn !== (0, import_kolmafia6.myTurncount)()) burnExcessMp(false);
+          if ((0, import_kolmafia6.equippedItem)(weapon) !== mattock) throw new Error("Mattock is no longer equipped.");
+          if (args.list) printStop(this, _room, {}, "Visiting");
+          var _before = (0, import_kolmafia6.myTurncount)();
+          var _pos = this.getPos(_room);
+          try {
+            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + _pos, false);
+            var _option = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
+            if (!_option || /pick[ -]?axe|crimbonium|leave|walk away/i.test(_option)) {
+              (0, import_kolmafia6.print)("No ordinary collection option at " + _pos + ". Stopping. Options: " + JSON.stringify((0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)() : {}), "red");
               break;
             }
             (0, import_kolmafia6.runChoice)(1);
           } finally {
             (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
           }
-          if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0 || (0, import_kolmafia6.myTurncount)() !== before + 1) {
-            (0, import_kolmafia6.print)("Unexpected encounter or turn cost at " + pos + ". Stopping.", "red");
+          if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0 || (0, import_kolmafia6.myTurncount)() !== _before + 1) {
+            (0, import_kolmafia6.print)("Unexpected encounter or turn cost at " + _pos + ". Stopping.", "red");
             break;
           }
         }
       } catch (err) {
-        _iterator8.e(err);
+        _iterator9.e(err);
       } finally {
-        _iterator8.f();
+        _iterator9.f();
       }
     } finally {
       if ((0, import_kolmafia6.equippedItem)(weapon) !== oldWeapon && !(0, import_kolmafia6.equip)(weapon, oldWeapon)) {
@@ -4344,6 +4403,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       if ((0, import_kolmafia6.equippedItem)(offhand) !== oldOffhand && !(0, import_kolmafia6.equip)(offhand, oldOffhand)) {
         (0, import_kolmafia6.print)("Could not restore " + oldOffhand + ".", "red");
       }
+      if (demons.length) (0, import_kolmafia6.print)("Neutral Sober Demon turns: " + completed);
       (0, import_kolmafia6.print)("Hell diamonds gained: " + ((0, import_kolmafia6.itemAmount)(diamond) - initial) + ". Turns spent: " + ((0, import_kolmafia6.myTurncount)() - start) + ".", "blue");
     }
   } }, { key: "dumpRooms", value: function dumpRooms() {
@@ -4353,12 +4413,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       "# used: you already did this POI",
       "id	x	y	element	exits	zone	poiType	poiName	gateTower	locked	used	image"
     ];
-    var _iterator9 = _createForOfIteratorHelper5(
+    var _iterator0 = _createForOfIteratorHelper5(
       this.getRooms()
-    ), _step9;
+    ), _step0;
     try {
-      for (_iterator9.s(); !(_step9 = _iterator9.n()).done; ) {
-        var room = _step9.value;
+      for (_iterator0.s(); !(_step0 = _iterator0.n()).done; ) {
+        var room = _step0.value;
         var fields = [
           room[0],
           this.getX(room),
@@ -4376,9 +4436,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         lines.push(fields.join("	"));
       }
     } catch (err) {
-      _iterator9.e(err);
+      _iterator0.e(err);
     } finally {
-      _iterator9.f();
+      _iterator0.f();
     }
     (0, import_kolmafia6.bufferToFile)(`${lines.join("\n")}
 `, "crimbo26_poi_dump.tsv");
@@ -4405,7 +4465,10 @@ function main() {
   }
   if (args.diamonds) {
     if (args.farm || args.scan || args.zone || args.dump || args.minres !== void 0 || args.maxres || args.turns !== void 0 && !Number.isInteger(args.turns)) {
-      throw new Error("Use diamonds with list, visit, noburn and whole-number turns only.");
+      throw new Error("Use diamonds with list, visit, noburn, demonprice, demonbuy and whole-number turns only.");
+    }
+    if (!Number.isSafeInteger(args.demonprice) || args.demonprice < 0) {
+      throw new Error("Use a nonnegative whole Meat value for demonprice.");
     }
     labyrinth.diamondVeins();
   } else if (args.scan) {
