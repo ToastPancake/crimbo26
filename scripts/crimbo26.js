@@ -3633,6 +3633,10 @@ function orderedTargets(map               , wanted          ) {
   var piles = rooms.filter((room) => isPile(map, room));
   // Preserve the old distance order on ties, and non-pile positions in mixed runs.
   piles.sort((a, b) => rank(b) - rank(a));
+  if (!args.visit) {
+    estimatePiles(map, piles, cache, rooms.length - piles.length);
+    return [];
+  }
   if (args.minres !== undefined) {
     var minimum = args.minres;
     var selected = piles.filter((room) => rank(room) >= minimum);
@@ -3641,6 +3645,57 @@ function orderedTargets(map               , wanted          ) {
   }
   var next = 0;
   return rooms.map((room) => isPile(map, room) ? piles[next++] : room);
+}
+
+function estimatePiles(map               , piles           , cache              , others        ) {
+  var elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
+  var totals = elements.map((element) => ({
+    element, resistance: (0, import_kolmafia6.numericModifier)(element + " Resistance"), gems: 0, turns: 0,
+  }));
+  var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - map.keepAdvs, map.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
+  var turns = 0;
+  var gems = 0;
+  var unknown = 0;
+  var blocked = 0;
+  var below = 0;
+  var over = 0;
+
+  // Simulate the same descending order using the equipment worn right now.
+  piles.forEach((room) => {
+    var level = requirement(cache, pileKey(map, room));
+    var name = map.getPoiName(room).toLowerCase();
+    var row = totals.find((entry) => name.includes(entry.element.toLowerCase() + " gems"));
+    if (level < 0 || !row) {
+      unknown++;
+    } else if (args.minres !== undefined && level < args.minres) {
+      below++;
+    } else if (row.resistance < level) {
+      blocked++;
+    } else if (turns >= budget) {
+      over++;
+    } else {
+      row.gems += 2 * level;
+      row.turns++;
+      turns++;
+      gems += 2 * level;
+    }
+  });
+
+  (0, import_kolmafia6.print)("Estimate only: 2 gems per required resistance, 1 turn per pile. Current gear and buffs.", "blue");
+  var turnText = (n        ) => n + (n === 1 ? " turn" : " turns");
+  totals.forEach((row) => {
+    (0, import_kolmafia6.print)(row.element + " (res " + row.resistance + "): " + row.gems + " gems, " + turnText(row.turns));
+  });
+  (0, import_kolmafia6.print)("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
+  (0, import_kolmafia6.print)("Excluded: " + below + " below minres, " + blocked + " need more resistance, " +
+    over + " beyond turn budget, " + unknown + " unknown.");
+  if (unknown) {
+    (0, import_kolmafia6.print)("Run crimbo26 scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
+  }
+  if (others && args.minres === undefined) {
+    (0, import_kolmafia6.print)(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
+  }
+  (0, import_kolmafia6.print)("Add visit to spend turns.");
 }
 
 var args = Args.create(
@@ -3673,6 +3728,10 @@ var args = Args.create(
     }),
     scan: Args.flag({
       help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
+      setting: "",
+    }),
+    visit: Args.flag({
+      help: "Spend turns on selected POIs or farming. Without visit, gem collection only prints an estimate.",
       setting: "",
     }),
     minres: Args.number({
@@ -4087,6 +4146,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         var matches = poiNames.filter(
           (poi) => ` ${poi.toLowerCase()} `.includes(search)
         );
+        if (!matches.length && /^pile of (hot|cold|spooky|stench|sleaze) gems$/i.test(target)) return 1;
         if (matches.length === 1) {
           wanted.push(matches[0]);
           return 1;
@@ -4207,7 +4267,7 @@ function main() {
   } else if (args.zone) {
     labyrinth.printZones(args.zone);
   } else if (args.farm) {
-    labyrinth.farmZone(args.farm);
+    if (args.visit) labyrinth.farmZone(args.farm); else (0, import_kolmafia6.print)("Add visit to spend turns farming.", "red");
   } else {
     labyrinth.visitPois(args.targetpoi);
   }
