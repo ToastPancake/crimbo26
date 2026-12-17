@@ -58,6 +58,14 @@ const args = Args.create(
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set",
     }),
+    scan: Args.flag({
+      help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
+      setting: "",
+    }),
+    minres: Args.number({
+      help: "Collect only gem piles with a known requirement at or above this level.",
+      setting: "",
+    }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv",
     }),
@@ -90,6 +98,106 @@ const POI_TYPES = [
   "Tub",
   "Helletype Terminal",
 ];
+
+const resistanceFile = "crimbo26_resistance.json";
+type Requirements = Record<string, number>;
+
+function pileKey(map: HellLabyrinth, room: MapRoom) {
+  return map.getPos(room) + " " + map.getPoiName(room);
+}
+
+function isPile(map: HellLabyrinth, room: MapRoom) {
+  return /^Pile of (hot|cold|spooky|stench|sleaze) Gems$/i.test(map.getPoiName(room));
+}
+
+function readRequirements(): Requirements {
+  const raw = fileToBuffer(resistanceFile);
+  if (!raw) return {};
+  const cache = JSON.parse(raw);
+  if (!cache || typeof cache !== "object" || Array.isArray(cache)) {
+    throw new Error("Invalid " + resistanceFile);
+  }
+  return cache;
+}
+
+function requirement(cache: Requirements, key: string) {
+  const value = cache[key];
+  return Number.isInteger(value) && value >= 0 ? value : -1;
+}
+
+function parseRequirement(page: string, name: string) {
+  const plain = page.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ");
+  const match = plain.match(/\brequires?\s+(\d+)\s+(hot|cold|spooky|stench|sleaze)\s+resistance\b/i);
+  if (!match || !name.toLowerCase().includes(match[2].toLowerCase())) return -1;
+  return Number(match[1]);
+}
+
+function scanPiles(map: HellLabyrinth) {
+  if (handlingChoice() || currentRound() > 0) {
+    throw new Error("Finish your current choice or fight before scanning.");
+  }
+  const cache = readRequirements();
+  const turns = myTurncount();
+  const adventures = myAdventures();
+  let found = 0;
+  let cached = 0;
+  let unknown = 0;
+  for (const room of map.getRooms()) {
+    if (!isPile(map, room) || map.isUsed(room) || map.isLocked(room)) continue;
+    const key = pileKey(map, room);
+    let level = requirement(cache, key);
+    if (level >= 0) {
+      cached++;
+      print(key + " requires " + level + " (cached)", "gray");
+      continue;
+    }
+
+    // The inspection path never submits a choice, even when we pass the test.
+    try {
+      const page = visitUrl("crimbo26.php?action=poi&pos=" + map.getPos(room), false);
+      level = parseRequirement(page, map.getPoiName(room));
+    } finally {
+      visitUrl("crimbo26.php?action=leave", false);
+    }
+    if (myTurncount() !== turns || myAdventures() !== adventures) {
+      throw new Error("Turn or adventure count changed at " + key + ". Stopping scan.");
+    }
+    if (handlingChoice() || currentRound() > 0) {
+      throw new Error("Still in a choice or fight at " + key + ". Stopping scan.");
+    }
+    if (level < 0) {
+      unknown++;
+      print(key + " requirement unknown. Retry with lower resistance.", "red");
+      continue;
+    }
+    cache[key] = level;
+    if (!bufferToFile(JSON.stringify(cache), resistanceFile)) {
+      throw new Error("Could not save " + resistanceFile);
+    }
+    found++;
+    print(key + " requires " + level, "blue");
+  }
+  print("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
+}
+
+function orderedTargets(map: HellLabyrinth, wanted: string[]) {
+  const cache = readRequirements();
+  const rank = (room: MapRoom) => requirement(cache, pileKey(map, room));
+  const rooms = map.getRooms().filter((room) =>
+    wanted.includes(map.getPoiName(room)) && !map.isUsed(room) && !map.isLocked(room)
+  );
+  const piles = rooms.filter((room) => isPile(map, room));
+  // Preserve the old distance order on ties, and non-pile positions in mixed runs.
+  piles.sort((a, b) => rank(b) - rank(a));
+  if (args.minres !== undefined) {
+    const minimum = args.minres;
+    const selected = piles.filter((room) => rank(room) >= minimum);
+    print("Matching gem piles: " + selected.length + " of " + piles.length);
+    return selected;
+  }
+  let next = 0;
+  return rooms.map((room) => isPile(map, room) ? piles[next++] : room);
+}
 
 class HellLabyrinth {
   roomsFile = "crimbo26_rooms.txt";
@@ -544,15 +652,7 @@ class HellLabyrinth {
       return;
     }
 
-    for (const room of this.getRooms()) {
-      if (!wanted.includes(this.getPoiName(room))) {
-        continue;
-      }
-
-      if (this.isUsed(room) || this.isLocked(room)) {
-        continue;
-      }
-
+    for (const room of orderedTargets(this, wanted)) {
       if (myAdventures() <= 0) {
         print(`Not continuing, you're out of adventures.`, "red");
         return;
@@ -619,7 +719,11 @@ export function main(argString: string = "") {
     labyrinth.stopAtTurn = myTurncount() + args.turns;
   }
 
-  if (args.dump) {
+  if (args.scan) {
+    scanPiles(labyrinth);
+  } else if (args.minres !== undefined && (!Number.isInteger(args.minres) || args.minres < 0 || args.farm)) {
+    throw new Error("Use minres with a nonnegative integer for gem collection only.");
+  } else if (args.dump) {
     labyrinth.dumpRooms();
   } else if (args.zone) {
     labyrinth.printZones(args.zone);
