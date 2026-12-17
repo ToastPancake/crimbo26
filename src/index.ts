@@ -1,15 +1,19 @@
 import {
   abort,
   appendBufferToFile,
+  availableChoiceOptions,
   bufferToFile,
   buy,
   cliExecute,
   currentRound,
   descToItem,
+  equip,
+  equippedItem,
   fileToBuffer,
   getProperty,
   handlingChoice,
   historicalPrice,
+  Item,
   itemAmount,
   myAdventures,
   myHp,
@@ -23,6 +27,7 @@ import {
   runChoice,
   sessionStorage,
   setProperty,
+  Slot,
   useSkill,
   visitUrl,
 } from "kolmafia";
@@ -58,6 +63,10 @@ const args = Args.create(
     }),
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set",
+    }),
+    diamonds: Args.flag({
+      help: "Ordinary neutral Gem Veins only. Add visit to use your mattock. No giant veins or booze trades.",
+      setting: "",
     }),
     scan: Args.flag({
       help: "Inspect unlocked, unused gem piles without collecting. Lower resistance manually first.",
@@ -840,6 +849,77 @@ class HellLabyrinth {
     }
   }
 
+  diamondVeins() {
+    const neutral = this.getRooms().filter((room) =>
+      ELEMENTS[room[1] & 7] === "physical" && !this.isLocked(room) && !this.isUsed(room)
+    );
+    // Prototype 3 is an ordinary vein. Giant veins (13) have a separate daily limit.
+    const veins = neutral.filter((room) => Number(room[3]) === 3);
+    const demons = neutral.filter((room) => Number(room[3]) === 5).length;
+    const budget = Math.max(0, Math.min(myAdventures() - this.keepAdvs, this.stopAtTurn - myTurncount()));
+    const route = veins.slice(0, budget);
+    print(veins.length + " available neutral Gem Veins. Planned visits: " + route.length +
+      " (1 adventure each). Giant veins excluded.", "blue");
+    print("Shared neutral Sober Demons: " + demons + " (5 diamonds per trade, 1 booze and 1 adventure each, excluded).");
+    if (!args.visit) {
+      if (args.list) route.forEach((room, i) => printStop(this, room, {}, "Planned #" + (i + 1)));
+      print("Preview only. Add visit to collect with the 7-Foot Dwarven mattock.");
+      return;
+    }
+    if (!route.length) return;
+    if (handlingChoice() || currentRound() > 0) throw new Error("Finish your current encounter first.");
+
+    const mattock = Item.get("7-Foot Dwarven mattock");
+    const diamond = Item.get("Hell diamond");
+    const weapon = Slot.get("weapon");
+    const offhand = Slot.get("off-hand");
+    const oldWeapon = equippedItem(weapon);
+    const oldOffhand = equippedItem(offhand);
+    if (oldWeapon !== mattock && !itemAmount(mattock)) {
+      throw new Error("Put the 7-Foot Dwarven mattock in inventory or equip it first.");
+    }
+    const start = myTurncount();
+    const initial = itemAmount(diamond);
+    try {
+      if (oldWeapon !== mattock && !equip(weapon, mattock)) {
+        throw new Error("Could not equip the 7-Foot Dwarven mattock.");
+      }
+      for (const room of route) {
+        if (this.reachedTurnLimit() || myAdventures() <= 0) break;
+        burnExcessMp(false);
+        if (equippedItem(weapon) !== mattock) throw new Error("Mattock is no longer equipped.");
+        if (args.list) printStop(this, room, {}, "Visiting");
+        const before = myTurncount();
+        const pos = this.getPos(room);
+        try {
+          visitUrl("crimbo26.php?action=poi&pos=" + pos, false);
+          const option = handlingChoice() ? availableChoiceOptions()[1] : "";
+          if (!option || /pick[ -]?axe|crimbonium|leave|walk away/i.test(option)) {
+            print("No ordinary collection option at " + pos + ". Stopping. Options: " +
+              JSON.stringify(handlingChoice() ? availableChoiceOptions() : {}), "red");
+            break;
+          }
+          runChoice(1);
+        } finally {
+          visitUrl("crimbo26.php?action=leave", false);
+        }
+        if (handlingChoice() || currentRound() > 0 || myTurncount() !== before + 1) {
+          print("Unexpected encounter or turn cost at " + pos + ". Stopping.", "red");
+          break;
+        }
+      }
+    } finally {
+      if (equippedItem(weapon) !== oldWeapon && !equip(weapon, oldWeapon)) {
+        print("Could not restore " + oldWeapon + ".", "red");
+      }
+      if (equippedItem(offhand) !== oldOffhand && !equip(offhand, oldOffhand)) {
+        print("Could not restore " + oldOffhand + ".", "red");
+      }
+      print("Hell diamonds gained: " + (itemAmount(diamond) - initial) +
+        ". Turns spent: " + (myTurncount() - start) + ".", "blue");
+    }
+  }
+
   dumpRooms() {
     const lines = [
       "# gateTower: id of the guard tower blocking this room",
@@ -895,7 +975,13 @@ export function main(argString: string = "") {
   if (args.maxres && args.visit) {
     throw new Error("maxres is preview-only. Remove visit to plan or remove maxres to collect.");
   }
-  if (args.scan) {
+  if (args.diamonds) {
+    if (args.farm || args.scan || args.zone || args.dump || args.minres !== undefined || args.maxres ||
+        (args.turns !== undefined && !Number.isInteger(args.turns))) {
+      throw new Error("Use diamonds with list, visit, noburn and whole-number turns only.");
+    }
+    labyrinth.diamondVeins();
+  } else if (args.scan) {
     scanPiles(labyrinth);
   } else if (args.minres !== undefined && (!Number.isInteger(args.minres) || args.minres < 0 || args.farm)) {
     throw new Error("Use minres with a nonnegative integer for gem collection only.");

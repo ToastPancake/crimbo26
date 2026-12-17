@@ -16,6 +16,13 @@ The preview assumes two gems per required resistance level and one turn per elig
 
 Collection with `visit` visits known requirements from highest to lowest, then unknowns. Ties use the previous x+y order. With `minres`, unknown piles and non-pile POIs are excluded. Without a turn limit, collection may use all your adventures.
 
+## Hell diamonds
+
+- `crimbohell diamonds list turns=10` previews ten ordinary Gem Veins in neutral (physical) rooms. Each costs one adventure. Only unlocked, unused veins are considered. This mode has its own targets and ignores `targetpoi`.
+- `crimbohell diamonds visit list turns=1` tries one vein and reports the actual change in Hell diamonds and turns. Start here to verify the choice. Remove `list` for less output or use `turns=-50` to leave 50 adventures. Without a limit the route can use all adventures.
+- The script equips the 7-Foot Dwarven mattock from inventory, then attempts to restore both hands. It never buys one. It expects choice 1 and stops if missing or labeled as a pickaxe or exit option, or if the turn cost differs from one. `noburn` disables the usual MP burning.
+- Giant veins, elemental piles and Sober Demons are excluded. Neutral Sober Demons are counted separately because they are shared and require booze. Availability can change after the map refresh.
+
 ## Mana burning
 
 During `visit`, the script checks KoLmafia's mana burning settings before the first POI and once per new turn before the next attempt. It also checks before farm fights, keeping at least 101 MP for combat. Start with your desired buffs active. KoLmafia can extend them and use its normal summon and non-mood settings. A negative `manaBurningThreshold` disables burning. The reserve follows the higher of that threshold and `mpAutoRecovery`.
