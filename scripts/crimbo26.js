@@ -3538,7 +3538,8 @@ function pileKey(map               , room         ) {
 }
 
 function isPile(map               , room         ) {
-  return /^Pile of (hot|cold|spooky|stench|sleaze) Gems$/i.test(map.getPoiName(room));
+  // Prototype 7 is a pile. Display names can include articles or markup.
+  return Number(room[3]) === 7 || /\bpile of (hot|cold|spooky|stench|sleaze) gems\b/i.test(map.getPoiName(room));
 }
 
 function readRequirements()               {
@@ -3573,8 +3574,20 @@ function scanPiles(map               ) {
   var found = 0;
   var cached = 0;
   var unknown = 0;
-  var list = map.getRooms(); for (var i = 0; i < list.length; i++) { var room = list[i];
-    if (!isPile(map, room) || map.isUsed(room) || map.isLocked(room)) continue;
+  var rooms = map.getRooms();
+  var piles = rooms.filter((room) => isPile(map, room));
+  var unused = piles.filter((room) => !map.isUsed(room));
+  var available = unused.filter((room) => !map.isLocked(room));
+  (0, import_kolmafia6.print)("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " +
+    (piles.length - unused.length) + " used, " + (unused.length - available.length) +
+    " locked, " + available.length + " to check.");
+  if (!piles.length) {
+    var examples = rooms.filter((room) => /gem|pile/i.test(map.getPoiName(room)))
+      .slice(0, 5).map((room) => room[3] + " " + map.getPoiName(room));
+    (0, import_kolmafia6.print)("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
+    return;
+  }
+  var list = available; for (var i = 0; i < list.length; i++) { var room = list[i];
     var key = pileKey(map, room);
     var level = requirement(cache, key);
     if (level >= 0) {
@@ -3751,8 +3764,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     var state = (0, import_kolmafia6.fileToBuffer)(this.stateFile);
     if (state !== "") {
       var json = JSON.parse(state);
-      this.seq = json.seq;
-      this.protos = json.protos;
+      if (this.rooms.size > 0) { this.seq = json.seq; this.protos = json.protos; }
     }
   } }, { key: "updateRooms", value: function updateRooms() {
     var more = true;
@@ -3842,7 +3854,16 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       if (room[3] === 0) {
         return "";
       }
-      return room[4] || ((_this$protos$room$ = this.protos[room[3]]) === null || _this$protos$room$ === void 0 ? void 0 : _this$protos$room$.n) || "";
+      var name = room[4] || ((_this$protos$room$ = this.protos[room[3]]) === null || _this$protos$room$ === void 0 ? void 0 : _this$protos$room$.n) || "";
+    if (Number(room[3]) !== 7 && !/pile/i.test(name)) return name;
+    var plain = name.replace(/<[^>]*>|&nbsp;|&#160;/gi, " ").replace(/\s+/g, " ").trim();
+    if (Number(room[3]) === 7 && (!plain || /^(?:a |the )?pile of gems$/i.test(plain))) {
+      var element = ELEMENTS[room[1] & 7];
+      if (element && element !== "physical") {
+        return "Pile of " + element.charAt(0).toUpperCase() + element.slice(1) + " Gems";
+      }
+    }
+    return plain;
     }
     /**
      * Unknown if locked is a thing we see, no towers existed at this time
