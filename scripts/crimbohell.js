@@ -9,9 +9,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key2) && key2 !== except)
+        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to;
 };
@@ -23,7 +23,7 @@ __export(index_exports, {
   main: () => main
 });
 module.exports = __toCommonJS(index_exports);
-var import_kolmafia6 = require("kolmafia");
+var import_kolmafia7 = require("kolmafia");
 
 // node_modules/libram/dist/combat.js
 var import_kolmafia4 = require("kolmafia");
@@ -2835,8 +2835,8 @@ var Args = /* @__PURE__ */ (function() {
   }, {
     key: "create",
     value: function create(scriptName, scriptHelp, args2, options) {
-      _traverse(args2, (keySpec, key) => {
-        if (key === "help" || keySpec.key === "help") {
+      _traverse(args2, (keySpec, key2) => {
+        if (key2 === "help" || keySpec.key === "help") {
           (0, import_kolmafia5.abort)(`help is a reserved argument name`);
         }
       });
@@ -2858,8 +2858,8 @@ var Args = /* @__PURE__ */ (function() {
       if (options !== null && options !== void 0 && options.positionalArgs) {
         var keys = [];
         var metadata = Args2.getMetadata(res);
-        metadata.traverse((keySpec, key) => {
-          keys.push(keySpec.key ?? key);
+        metadata.traverse((keySpec, key2) => {
+          keys.push(keySpec.key ?? key2);
         });
         var _iterator2 = _createForOfIteratorHelper4(
           options.positionalArgs
@@ -2893,8 +2893,8 @@ var Args = /* @__PURE__ */ (function() {
       var keys = /* @__PURE__ */ new Map();
       var flags = /* @__PURE__ */ new Map();
       var aliased = /* @__PURE__ */ new Map();
-      metadata.traverse((keySpec, key) => {
-        var name = keySpec.key ?? key;
+      metadata.traverse((keySpec, key2) => {
+        var name = keySpec.key ?? key2;
         var namesToMap = [name].concat(_toConsumableArray3(keySpec.aliases ?? []));
         var _iterator3 = _createForOfIteratorHelper4(
           namesToMap
@@ -2925,8 +2925,8 @@ var Args = /* @__PURE__ */ (function() {
         }
       });
       if (includeSettings) {
-        metadata.traverseAndMaybeSet(args2, (keySpec, key) => {
-          var setting = keySpec.setting ?? `${metadata.scriptName}_${keySpec.key ?? key}`;
+        metadata.traverseAndMaybeSet(args2, (keySpec, key2) => {
+          var setting = keySpec.setting ?? `${metadata.scriptName}_${keySpec.key ?? key2}`;
           if (setting === "") {
             return void 0;
           }
@@ -2947,8 +2947,8 @@ var Args = /* @__PURE__ */ (function() {
         metadata.options.positionalArgs ?? [],
         metadata.options.caseSensitive ?? false
       ).parse();
-      metadata.traverseAndMaybeSet(args2, (keySpec, key) => {
-        var argKey = keySpec.key ?? key;
+      metadata.traverseAndMaybeSet(args2, (keySpec, key2) => {
+        var argKey = keySpec.key ?? key2;
         var value_str = parsed.get(argKey);
         if (value_str === void 0) {
           return void 0;
@@ -2987,30 +2987,30 @@ var Args = /* @__PURE__ */ (function() {
     (0, import_kolmafia5.printHtml)("");
     (0, import_kolmafia5.printHtml)(`<b>${metadata.options.defaultGroupName ?? "Options"}:</b>`);
     metadata.traverse(
-      (arg, key) => {
+      (arg, key2) => {
         if (arg.hidden) {
           return;
         }
-        this.showArgHelp(metadata, arg, key, maxOptionsToDisplay);
+        this.showArgHelp(metadata, arg, key2, maxOptionsToDisplay);
       },
-      (group, key) => {
+      (group, key2) => {
         if (group.hidden) {
           return;
         }
-        this.showGroupHelp(metadata, group, key);
+        this.showGroupHelp(metadata, group, key2);
       }
     );
-  } }, { key: "showGroupHelp", value: function showGroupHelp(metadata, group, key) {
+  } }, { key: "showGroupHelp", value: function showGroupHelp(metadata, group, key2) {
     (0, import_kolmafia5.printHtml)("");
     (0, import_kolmafia5.printHtml)(`<b>${group.name}:</b>`);
   } }, {
     key: "showArgHelp",
-    value: function showArgHelp(metadata, arg, key, maxOptionsToDisplay) {
-      var nameText = `<font color='${(0, import_kolmafia5.isDarkMode)() ? "yellow" : "blue"}'>${arg.key ?? key}</font>`;
+    value: function showArgHelp(metadata, arg, key2, maxOptionsToDisplay) {
+      var nameText = `<font color='${(0, import_kolmafia5.isDarkMode)() ? "yellow" : "blue"}'>${arg.key ?? key2}</font>`;
       var valueText = arg.valueHelpName === "FLAG" ? "" : `<font color='purple'>${arg.valueHelpName}</font>`;
       var helpText = arg.help ?? "";
       var defaultText = "default" in arg ? `<font color='#888888'>[default: ${arg.default}]</font>` : "";
-      var settingText = arg.setting === "" ? "" : `<font color='#888888'>[setting: ${arg.setting ?? `${metadata.scriptName}_${arg.key ?? key}`}]</font>`;
+      var settingText = arg.setting === "" ? "" : `<font color='#888888'>[setting: ${arg.setting ?? `${metadata.scriptName}_${arg.key ?? key2}`}]</font>`;
       var aliasesText = arg.aliases && arg.aliases.length > 0 ? `<font color='#888888'>[aliases: ${arg.aliases.join(", ")}]</font>` : "";
       (0, import_kolmafia5.printHtml)(
         `&nbsp;&nbsp;${[nameText, valueText, "-", helpText, defaultText, settingText, aliasesText].filter(Boolean).join(" ")}`
@@ -3361,9 +3361,9 @@ var CommandParser = /* @__PURE__ */ (function() {
     key: "parseKey",
     value: function parseKey() {
       var keyEnd = this.findNext(["=", " "]);
-      var key = this.command.substring(this.index, keyEnd);
+      var key2 = this.command.substring(this.index, keyEnd);
       this.index = keyEnd;
-      return key;
+      return key2;
     }
     /**
      * Starting from the internal marker, parse a single value.
@@ -3416,7 +3416,8 @@ var CommandParser = /* @__PURE__ */ (function() {
   } }]);
 })();
 
-// src/index.ts
+// src/veins.ts
+var import_kolmafia6 = require("kolmafia");
 function _slicedToArray3(r, e) {
   return _iterableToArrayLimit3(r, e) || _unsupportedIterableToArray6(r, e) || _nonIterableRest3();
 }
@@ -3445,6 +3446,39 @@ function _iterableToArrayLimit3(r, l) {
     return o;
   }
 }
+function ownKeys3(e, r) {
+  var t = Object.keys(e);
+  if (Object.getOwnPropertySymbols) {
+    var o = Object.getOwnPropertySymbols(e);
+    r && (o = o.filter(function(r2) {
+      return Object.getOwnPropertyDescriptor(e, r2).enumerable;
+    })), t.push.apply(t, o);
+  }
+  return t;
+}
+function _objectSpread3(e) {
+  for (var r = 1; r < arguments.length; r++) {
+    var t = null != arguments[r] ? arguments[r] : {};
+    r % 2 ? ownKeys3(Object(t), true).forEach(function(r2) {
+      _defineProperty4(e, r2, t[r2]);
+    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys3(Object(t)).forEach(function(r2) {
+      Object.defineProperty(e, r2, Object.getOwnPropertyDescriptor(t, r2));
+    });
+  }
+  return e;
+}
+function _defineProperty4(e, r, t) {
+  return (r = _toPropertyKey4(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e;
+}
+function _toPropertyKey4(t) {
+  var i = _toPrimitive4(t, "string");
+  return "symbol" == typeof i ? i : i + "";
+}
+function _toPrimitive4(t, e) {
+  if ("object" != typeof t && "function" != typeof t || !t) return t;
+  for (var i, o, r = _toPrimitive4.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
+  throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
+}
 function _toConsumableArray4(r) {
   var a = _iterableToArray4(r);
   return a === r ? _arrayLikeToArray6(r) : a || _unsupportedIterableToArray6(r) || _nonIterableSpread4();
@@ -3459,30 +3493,6 @@ function _iterableToArray4(r) {
     for (var t, o = [], a = e.call(r); !(t = a.next()).done; ) o.push(t.value);
     return o;
   }
-}
-function _classCallCheck4(a, o) {
-  if (!{}.isPrototypeOf.call(o.prototype, a)) throw new TypeError("Cannot call a class as a function");
-}
-function _defineProperties4(e, r) {
-  for (var t = 0; t < r.length; t++) {
-    var o = r[t];
-    o.enumerable = o.enumerable || false, o.configurable = true, "value" in o && (o.writable = true), Object.defineProperty(e, _toPropertyKey4(o.key), o);
-  }
-}
-function _createClass4(e, r, t) {
-  return r && _defineProperties4(e.prototype, r), t && _defineProperties4(e, t), Object.defineProperty(e, "prototype", { writable: false }), e;
-}
-function _defineProperty4(e, r, t) {
-  return (r = _toPropertyKey4(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e;
-}
-function _toPropertyKey4(t) {
-  var i = _toPrimitive4(t, "string");
-  return "symbol" == typeof i ? i : i + "";
-}
-function _toPrimitive4(t, e) {
-  if ("object" != typeof t && "function" != typeof t || !t) return t;
-  for (var i, o, r = _toPrimitive4.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
-  throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
 }
 function _createForOfIteratorHelper5(r, t) {
   var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
@@ -3530,6 +3540,306 @@ function _arrayLikeToArray6(r, a) {
   for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
   return n;
 }
+var FILE = "crimbo26_vein_results.tsv";
+var HEADER = "x	y	distance	element	weapon	offhand	familiar	famItem	hat	pants	chiselsBefore	chiselsAfter	diamonds	turns	otherDrops	status";
+var MIN_SAMPLES = 30;
+var BASELINE = 4.5;
+function add(group, key2, n) {
+  var row = group.get(key2) ?? { count: 0, total: 0, low: n, high: n };
+  row.count++;
+  row.total += n;
+  row.low = Math.min(row.low, n);
+  row.high = Math.max(row.high, n);
+  group.set(key2, row);
+}
+function summary(row) {
+  return row.count + " veins, " + row.total + " diamonds, " + (row.total / row.count).toFixed(2) + " per turn (range " + row.low + "-" + row.high + ")";
+}
+function key(fields2) {
+  return fields2.slice(4, 10).join(" / ") + (Number(fields2[10]) > 0 ? " / chisel" : " / no chisel");
+}
+function readVeins() {
+  var show = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : false;
+  var history = /* @__PURE__ */ new Map();
+  var distances = /* @__PURE__ */ new Map();
+  var raw = (0, import_kolmafia6.fileToBuffer)(FILE);
+  if (raw && raw.split("\n", 1)[0].trim() !== HEADER) throw new Error("Unexpected columns in " + FILE);
+  var _iterator = _createForOfIteratorHelper5(
+    raw.split("\n").slice(1)
+  ), _step;
+  try {
+    for (_iterator.s(); !(_step = _iterator.n()).done; ) {
+      var line = _step.value;
+      var _fields = line.trim().split("	");
+      var n = Number(_fields[12]);
+      if (_fields.length !== 16 || _fields[15] !== "ok" || _fields[3] !== "physical" || _fields[13] !== "1" || !Number.isSafeInteger(n) || n <= 0) continue;
+      add(history, key(_fields), n);
+      if (show) {
+        var start = Math.floor(Number(_fields[2]) / 100) * 100;
+        add(distances, start + " to <" + (start + 100), n);
+      }
+    }
+  } catch (err) {
+    _iterator.e(err);
+  } finally {
+    _iterator.f();
+  }
+  if (show) {
+    if (!history.size) (0, import_kolmafia6.print)("No verified diamond vein results yet.");
+    history.forEach((row, name) => (0, import_kolmafia6.print)(name + ": " + summary(row)));
+    distances.forEach((row, band) => (0, import_kolmafia6.print)("Distance " + band + " (all gear): " + summary(row)));
+  }
+  return { history, headerNeeded: !raw, session: /* @__PURE__ */ new Map() };
+}
+function gear() {
+  return {
+    main: (0, import_kolmafia6.equippedItem)(import_kolmafia6.Slot.get("weapon")),
+    off: (0, import_kolmafia6.equippedItem)(import_kolmafia6.Slot.get("off-hand")),
+    fam: (0, import_kolmafia6.myFamiliar)(),
+    held: (0, import_kolmafia6.equippedItem)(import_kolmafia6.Slot.get("familiar"))
+  };
+}
+function fields(plan) {
+  return [
+    plan.main,
+    plan.off,
+    plan.fam,
+    plan.held,
+    (0, import_kolmafia6.equippedItem)(import_kolmafia6.Slot.get("hat")),
+    (0, import_kolmafia6.equippedItem)(import_kolmafia6.Slot.get("pants")),
+    (0, import_kolmafia6.itemAmount)(import_kolmafia6.Item.get("infernal chisel"))
+  ].map(String);
+}
+function describe(plan) {
+  return fields(plan).slice(0, 4).join(" / ");
+}
+function estimate(log, plan) {
+  var row = log.history.get(key(["", "", "", ""].concat(_toConsumableArray4(fields(plan)))));
+  return row && row.count >= MIN_SAMPLES ? row.total / row.count : BASELINE;
+}
+function chooseGear(stack, log) {
+  var old = gear();
+  var none = import_kolmafia6.Item.get("none");
+  var base = import_kolmafia6.Item.get("7-Foot Dwarven mattock");
+  var plans = [];
+  if (!stack) {
+    if (old.main !== base && (!(0, import_kolmafia6.itemAmount)(base) || !(0, import_kolmafia6.canEquip)(base))) return null;
+    return _objectSpread3(_objectSpread3({}, old), {}, { main: base, off: none });
+  }
+  var hand = import_kolmafia6.Familiar.get("Disembodied Hand");
+  var useHand = (0, import_kolmafia6.haveFamiliar)(hand);
+  var handItem = useHand ? (0, import_kolmafia6.familiarEquippedEquipment)(hand) : none;
+  var dual = (0, import_kolmafia6.haveSkill)(import_kolmafia6.Skill.get("Double-Fisted Skull Smashing"));
+  var tools = [base, import_kolmafia6.Item.get("Mer-kin digpick"), import_kolmafia6.Item.get("dwarvish war mattock")];
+  var copies = (tool) => (0, import_kolmafia6.itemAmount)(tool) + [old.main, old.off, handItem].filter((i) => i === tool).length;
+  var oneHanded = tools.filter((item) => copies(item) > 0 && (0, import_kolmafia6.weaponHands)(item) === 1);
+  for (var _i = 0, _tools = tools; _i < _tools.length; _i++) {
+    var main2 = _tools[_i];
+    if (!copies(main2) || !(0, import_kolmafia6.canEquip)(main2)) continue;
+    var offhands = dual && (0, import_kolmafia6.weaponHands)(main2) === 1 ? oneHanded.filter((i) => (0, import_kolmafia6.canEquip)(i)) : [];
+    var handTools = useHand ? oneHanded.filter((i) => (0, import_kolmafia6.canEquip)(hand, i)) : [];
+    for (var _i2 = 0, _arr = [none].concat(_toConsumableArray4(offhands)); _i2 < _arr.length; _i2++) {
+      var off = _arr[_i2];
+      var _loop = function _loop2() {
+        var extra = _arr2[_i3];
+        var fam = extra === none ? old.fam : hand;
+        var held = extra === none ? old.held : extra;
+        var required = [main2, off, useHand && fam === hand ? held : handItem];
+        if (tools.some((i) => required.filter((j) => i === j).length > copies(i))) return 1;
+        plans.push({ main: main2, off, fam, held });
+      };
+      for (var _i3 = 0, _arr2 = [none].concat(_toConsumableArray4(handTools)); _i3 < _arr2.length; _i3++) {
+        if (_loop()) continue;
+      }
+    }
+  }
+  var score = (p) => [p.main, p.off, p.fam === hand ? p.held : none].filter((item) => tools.includes(item)).length;
+  plans.sort((a, b) => estimate(log, b) - estimate(log, a) || score(b) - score(a));
+  return plans[0] ?? null;
+}
+function put(slot, item) {
+  if ((0, import_kolmafia6.equippedItem)(slot) === item) return;
+  if (item !== import_kolmafia6.Item.get("none") && !(0, import_kolmafia6.itemAmount)(item)) throw new Error("Missing " + item + " in inventory.");
+  if (!(0, import_kolmafia6.equip)(slot, item) || (0, import_kolmafia6.equippedItem)(slot) !== item) throw new Error("Could not equip " + item + " in " + slot);
+}
+function verifyGear(plan) {
+  var now = gear();
+  if (now.main !== plan.main || now.off !== plan.off || now.fam !== plan.fam || now.held !== plan.held) {
+    throw new Error("Vein equipment changed. Stopping before spending another turn.");
+  }
+}
+function withGear(plan, run) {
+  var old = gear();
+  var main2 = import_kolmafia6.Slot.get("weapon"), off = import_kolmafia6.Slot.get("off-hand"), familiar = import_kolmafia6.Slot.get("familiar");
+  var none = import_kolmafia6.Item.get("none");
+  var previous = old.fam === plan.fam ? old.held : (0, import_kolmafia6.familiarEquippedEquipment)(plan.fam);
+  var restore = (fn) => {
+    try {
+      fn();
+    } catch (error) {
+      (0, import_kolmafia6.print)("Equipment restoration failed: " + error, "red");
+    }
+  };
+  try {
+    if (old.off !== plan.off) put(off, none);
+    put(main2, plan.main);
+    put(off, plan.off);
+    if ((0, import_kolmafia6.myFamiliar)() !== plan.fam && !(0, import_kolmafia6.useFamiliar)(plan.fam)) throw new Error("Cannot use " + plan.fam);
+    put(familiar, plan.held);
+    verifyGear(plan);
+    run();
+  } finally {
+    if ((0, import_kolmafia6.myFamiliar)() === plan.fam) restore(() => put(familiar, previous));
+    if ((0, import_kolmafia6.myFamiliar)() !== old.fam) restore(() => {
+      if (!(0, import_kolmafia6.useFamiliar)(old.fam)) throw new Error("Cannot restore " + old.fam);
+    });
+    if ((0, import_kolmafia6.myFamiliar)() === old.fam) restore(() => put(familiar, old.held));
+    if ((0, import_kolmafia6.equippedItem)(off) !== old.off) restore(() => put(off, none));
+    restore(() => put(main2, old.main));
+    restore(() => put(off, old.off));
+    restore(() => verifyGear(old));
+  }
+}
+function recordVein(log, x, y, collect) {
+  var items = ["Hell diamond", "Hell ruby", "Hell sapphire", "Hell emerald", "Hell hematite", "Hell amethyst"].map((name) => import_kolmafia6.Item.get(name));
+  var before = items.map((item) => (0, import_kolmafia6.itemAmount)(item));
+  var row = [String(x), String(y), String(Math.hypot(x, y)), "physical"].concat(_toConsumableArray4(fields(gear())));
+  var turn = (0, import_kolmafia6.myTurncount)();
+  var result = collect();
+  var spent = (0, import_kolmafia6.myTurncount)() - turn;
+  var delta = items.map((item, i) => (0, import_kolmafia6.itemAmount)(item) - before[i]);
+  var status = delta.slice(1).some((n) => n > 0) ? "elemental" : spent !== 1 ? "turn-cost" : delta[0] <= 0 ? "no-diamonds" : "ok";
+  var drops = Object.entries((0, import_kolmafia6.extractItems)(result)).filter((_ref) => {
+    var _ref2 = _slicedToArray3(_ref, 1), name = _ref2[0];
+    return name !== "Hell diamond";
+  });
+  var line = [].concat(_toConsumableArray4(row), [(0, import_kolmafia6.itemAmount)(import_kolmafia6.Item.get("infernal chisel")), delta[0], spent, JSON.stringify(drops), status]).join("	");
+  if (!(0, import_kolmafia6.appendBufferToFile)((log.headerNeeded ? HEADER + "\n" : "") + line + "\n", FILE)) {
+    throw new Error("Cannot append to " + FILE);
+  }
+  log.headerNeeded = false;
+  if (status !== "ok") throw new Error("Unexpected vein at " + x + "," + y + ": " + status + ". Check " + FILE);
+  add(log.session, "all", delta[0]);
+}
+function reportVeins(log) {
+  var row = log.session.get("all");
+  if (row) (0, import_kolmafia6.print)("Verified this run: " + summary(row), "blue");
+}
+
+// src/index.ts
+function _slicedToArray4(r, e) {
+  return _iterableToArrayLimit4(r, e) || _unsupportedIterableToArray7(r, e) || _nonIterableRest4();
+}
+function _nonIterableRest4() {
+  throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+}
+function _iterableToArrayLimit4(r, l) {
+  var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+  if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r;
+  if (null != t) {
+    var e, n, i, a, o = [], u = true, f = false;
+    try {
+      if (i = (t = t.call(r)).next, 0 === l) {
+        if (Object(t) !== t) return;
+        u = false;
+      } else for (; !(u = (e = i.call(t)).done) && (o.push(e.value), o.length !== l); u = true) ;
+    } catch (r2) {
+      f = true, n = r2;
+    } finally {
+      try {
+        if (!u && null != (a = t.return) && (a = a.call(t), Object(a) !== a)) return;
+      } finally {
+        if (f) throw n;
+      }
+    }
+    return o;
+  }
+}
+function _toConsumableArray5(r) {
+  var a = _iterableToArray5(r);
+  return a === r ? _arrayLikeToArray7(r) : a || _unsupportedIterableToArray7(r) || _nonIterableSpread5();
+}
+function _nonIterableSpread5() {
+  throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+}
+function _iterableToArray5(r) {
+  var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+  if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r;
+  if (null != e) {
+    for (var t, o = [], a = e.call(r); !(t = a.next()).done; ) o.push(t.value);
+    return o;
+  }
+}
+function _classCallCheck4(a, o) {
+  if (!{}.isPrototypeOf.call(o.prototype, a)) throw new TypeError("Cannot call a class as a function");
+}
+function _defineProperties4(e, r) {
+  for (var t = 0; t < r.length; t++) {
+    var o = r[t];
+    o.enumerable = o.enumerable || false, o.configurable = true, "value" in o && (o.writable = true), Object.defineProperty(e, _toPropertyKey5(o.key), o);
+  }
+}
+function _createClass4(e, r, t) {
+  return r && _defineProperties4(e.prototype, r), t && _defineProperties4(e, t), Object.defineProperty(e, "prototype", { writable: false }), e;
+}
+function _defineProperty5(e, r, t) {
+  return (r = _toPropertyKey5(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: true, configurable: true, writable: true }) : e[r] = t, e;
+}
+function _toPropertyKey5(t) {
+  var i = _toPrimitive5(t, "string");
+  return "symbol" == typeof i ? i : i + "";
+}
+function _toPrimitive5(t, e) {
+  if ("object" != typeof t && "function" != typeof t || !t) return t;
+  for (var i, o, r = _toPrimitive5.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
+  throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
+}
+function _createForOfIteratorHelper6(r, t) {
+  var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+  if (!e) {
+    if (Array.isArray(r) || (e = _unsupportedIterableToArray7(r)) || t && r && "number" == typeof r.length) {
+      e && (r = e);
+      var _n = 0, F = function F2() {
+      };
+      return { s: F, n: function n() {
+        return _n >= r.length ? { done: true } : { done: false, value: r[_n++] };
+      }, e: function e2(r2) {
+        throw r2;
+      }, f: F };
+    }
+    throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+  }
+  var o, a = true, i = false;
+  return { s: function s() {
+    e = e.call(r);
+  }, n: function n() {
+    var r2 = e.next();
+    return a = r2.done, r2;
+  }, e: function e2(r2) {
+    i = true, o = r2;
+  }, f: function f() {
+    try {
+      if (!a) {
+        var r2 = e.return;
+        if (null != r2 && (r2 = r2.call(e), Object(r2) !== r2)) throw TypeError("iterator result is not an object");
+      }
+    } finally {
+      if (i) throw o;
+    }
+  } };
+}
+function _unsupportedIterableToArray7(r, a) {
+  if (r) {
+    if ("string" == typeof r) return _arrayLikeToArray7(r, a);
+    var t = {}.toString.call(r).slice(8, -1);
+    return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray7(r, a) : void 0;
+  }
+}
+function _arrayLikeToArray7(r, a) {
+  (null == a || a > r.length) && (a = r.length);
+  for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
+  return n;
+}
 var args = Args.create(
   "crimbo_26",
   `A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbohell dump' or set them to an option such as 'crimbohell targetpoi="Sober Demon"'. You can also set the preferences to set those options`,
@@ -3557,6 +3867,18 @@ var args = Args.create(
     }),
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set"
+    }),
+    stack: Args.flag({
+      help: "Try legal mining tool combinations including the Disembodied Hand. Experimental.",
+      setting: ""
+    }),
+    stats: Args.flag({
+      help: "Show logged diamond vein yields by gear and distance, without contacting the map.",
+      setting: ""
+    }),
+    diamondvalue: Args.number({
+      help: "Optional Meat per diamond for the demon vs vein comparison.",
+      setting: ""
     }),
     diamonds: Args.flag({
       help: "Try affordable neutral Sober Demons first, then ordinary neutral Gem Veins with your mattock.",
@@ -3623,7 +3945,7 @@ function isPile(map, room) {
   return Number(room[3]) === 7 || /\bpile of (hot|cold|spooky|stench|sleaze) gems\b/i.test(map.getPoiName(room));
 }
 function readRequirements() {
-  var raw = (0, import_kolmafia6.fileToBuffer)(resistanceFile);
+  var raw = (0, import_kolmafia7.fileToBuffer)(resistanceFile);
   if (!raw) return {};
   var cache = JSON.parse(raw);
   if (!cache || typeof cache !== "object" || Array.isArray(cache)) {
@@ -3631,8 +3953,8 @@ function readRequirements() {
   }
   return cache;
 }
-function requirement(cache, key) {
-  var value = cache[key];
+function requirement(cache, key2) {
+  var value = cache[key2];
   return Number.isInteger(value) && value >= 0 ? value : -1;
 }
 function parseRequirement(page, name) {
@@ -3642,12 +3964,12 @@ function parseRequirement(page, name) {
   return Number(match[1]);
 }
 function scanPiles(map) {
-  if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
+  if ((0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0) {
     throw new Error("Finish your current choice or fight before scanning.");
   }
   var cache = readRequirements();
-  var turns = (0, import_kolmafia6.myTurncount)();
-  var adventures = (0, import_kolmafia6.myAdventures)();
+  var turns = (0, import_kolmafia7.myTurncount)();
+  var adventures = (0, import_kolmafia7.myAdventures)();
   var found = 0;
   var cached = 0;
   var unknown = 0;
@@ -3655,66 +3977,66 @@ function scanPiles(map) {
   var piles = rooms.filter((room2) => isPile(map, room2));
   var unused = piles.filter((room2) => !map.isUsed(room2));
   var available = unused.filter((room2) => !map.isLocked(room2));
-  (0, import_kolmafia6.print)("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " + (piles.length - unused.length) + " used, " + (unused.length - available.length) + " locked, " + available.length + " to check.");
+  (0, import_kolmafia7.print)("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " + (piles.length - unused.length) + " used, " + (unused.length - available.length) + " locked, " + available.length + " to check.");
   if (!piles.length) {
     var examples = rooms.filter((room2) => /gem|pile/i.test(map.getPoiName(room2))).slice(0, 5).map((room2) => room2[3] + " " + map.getPoiName(room2));
-    (0, import_kolmafia6.print)("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
+    (0, import_kolmafia7.print)("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
     return;
   }
-  var _iterator = _createForOfIteratorHelper5(
+  var _iterator = _createForOfIteratorHelper6(
     available
   ), _step;
   try {
     for (_iterator.s(); !(_step = _iterator.n()).done; ) {
       var room = _step.value;
-      var key = pileKey(map, room);
-      var level = requirement(cache, key);
+      var key2 = pileKey(map, room);
+      var level = requirement(cache, key2);
       if (level >= 0) {
         cached++;
-        (0, import_kolmafia6.print)(key + " requires " + level + " (cached)", "gray");
+        (0, import_kolmafia7.print)(key2 + " requires " + level + " (cached)", "gray");
         continue;
       }
       try {
-        var page = (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + map.getPos(room), false);
+        var page = (0, import_kolmafia7.visitUrl)("crimbo26.php?action=poi&pos=" + map.getPos(room), false);
         level = parseRequirement(page, map.getPoiName(room));
       } finally {
-        (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+        (0, import_kolmafia7.visitUrl)("crimbo26.php?action=leave", false);
       }
-      if ((0, import_kolmafia6.myTurncount)() !== turns || (0, import_kolmafia6.myAdventures)() !== adventures) {
-        throw new Error("Turn or adventure count changed at " + key + ". Stopping scan.");
+      if ((0, import_kolmafia7.myTurncount)() !== turns || (0, import_kolmafia7.myAdventures)() !== adventures) {
+        throw new Error("Turn or adventure count changed at " + key2 + ". Stopping scan.");
       }
-      if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) {
-        throw new Error("Still in a choice or fight at " + key + ". Stopping scan.");
+      if ((0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0) {
+        throw new Error("Still in a choice or fight at " + key2 + ". Stopping scan.");
       }
       if (level < 0) {
         unknown++;
-        (0, import_kolmafia6.print)(key + " requirement unknown. Retry with lower resistance.", "red");
+        (0, import_kolmafia7.print)(key2 + " requirement unknown. Retry with lower resistance.", "red");
         continue;
       }
-      cache[key] = level;
-      if (!(0, import_kolmafia6.bufferToFile)(JSON.stringify(cache), resistanceFile)) {
+      cache[key2] = level;
+      if (!(0, import_kolmafia7.bufferToFile)(JSON.stringify(cache), resistanceFile)) {
         throw new Error("Could not save " + resistanceFile);
       }
       found++;
-      (0, import_kolmafia6.print)(key + " requires " + level, "blue");
+      (0, import_kolmafia7.print)(key2 + " requires " + level, "blue");
     }
   } catch (err) {
     _iterator.e(err);
   } finally {
     _iterator.f();
   }
-  (0, import_kolmafia6.print)("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
+  (0, import_kolmafia7.print)("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
 }
 function burnExcessMp(combat) {
-  if (!args.visit || args.noburn || (0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) return;
-  var threshold = parseFloat((0, import_kolmafia6.getProperty)("manaBurningThreshold"));
-  var trigger = parseFloat((0, import_kolmafia6.getProperty)("manaBurningTrigger"));
-  var recovery = parseFloat((0, import_kolmafia6.getProperty)("mpAutoRecovery"));
-  var max = (0, import_kolmafia6.myMaxmp)();
-  if (!(threshold >= 0) || !(max > 0) || !((0, import_kolmafia6.myMp)() >= Math.floor(trigger * max))) return;
+  if (!args.visit || args.noburn || (0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0) return;
+  var threshold = parseFloat((0, import_kolmafia7.getProperty)("manaBurningThreshold"));
+  var trigger = parseFloat((0, import_kolmafia7.getProperty)("manaBurningTrigger"));
+  var recovery = parseFloat((0, import_kolmafia7.getProperty)("mpAutoRecovery"));
+  var max = (0, import_kolmafia7.myMaxmp)();
+  if (!(threshold >= 0) || !(max > 0) || !((0, import_kolmafia7.myMp)() >= Math.floor(trigger * max))) return;
   var minimum = Math.floor(Math.max(threshold, recovery) * max) + 1;
   var reserve = combat ? Math.max(101, minimum) : minimum;
-  if (!((0, import_kolmafia6.myMp)() > reserve)) return;
+  if (!((0, import_kolmafia7.myMp)() > reserve)) return;
   var overrides = {
     hpAutoRecovery: "-0.05",
     recoveryScript: "",
@@ -3723,27 +4045,27 @@ function burnExcessMp(combat) {
   };
   var saved = {};
   try {
-    Object.keys(overrides).forEach((key) => {
-      var old = (0, import_kolmafia6.getProperty)(key);
-      if (old !== overrides[key]) {
-        saved[key] = old;
-        (0, import_kolmafia6.setProperty)(key, overrides[key]);
+    Object.keys(overrides).forEach((key2) => {
+      var old = (0, import_kolmafia7.getProperty)(key2);
+      if (old !== overrides[key2]) {
+        saved[key2] = old;
+        (0, import_kolmafia7.setProperty)(key2, overrides[key2]);
       }
     });
-    if (!(0, import_kolmafia6.cliExecute)(reserve > minimum ? "burn -" + reserve : "burn extra")) {
+    if (!(0, import_kolmafia7.cliExecute)(reserve > minimum ? "burn -" + reserve : "burn extra")) {
       throw new Error("KoLmafia mana burning failed. Stopping before the next visit.");
     }
   } finally {
-    Object.keys(saved).forEach((key) => (0, import_kolmafia6.setProperty)(key, saved[key]));
+    Object.keys(saved).forEach((key2) => (0, import_kolmafia7.setProperty)(key2, saved[key2]));
   }
 }
 function printStop(map, room, cache, label) {
-  var line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room);
+  var line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room) + " [" + ELEMENTS[room[1] & 7] + "]";
   if (isPile(map, room)) {
     var level = requirement(cache, pileKey(map, room));
     line += level < 0 ? " | requirement unknown" : " | requires " + level + " | ~" + 2 * level + " gems";
   }
-  (0, import_kolmafia6.print)(line);
+  (0, import_kolmafia7.print)(line);
 }
 function orderedTargets(map, wanted, cache) {
   var rank = (room) => requirement(cache, pileKey(map, room));
@@ -3764,7 +4086,7 @@ function orderedTargets(map, wanted, cache) {
   if (args.minres !== void 0) {
     var minimum = args.minres;
     var selected = piles.filter((room) => rank(room) >= minimum);
-    (0, import_kolmafia6.print)("Matching gem piles: " + selected.length + " of " + piles.length);
+    (0, import_kolmafia7.print)("Matching gem piles: " + selected.length + " of " + piles.length);
     return selected;
   }
   var next = 0;
@@ -3774,12 +4096,12 @@ function estimatePiles(map, piles, cache, others) {
   var elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
   var totals = elements.map((element) => ({
     element,
-    resistance: (0, import_kolmafia6.numericModifier)(element + " Resistance"),
+    resistance: (0, import_kolmafia7.numericModifier)(element + " Resistance"),
     gems: 0,
     turns: 0,
     highest: -1
   }));
-  var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - map.keepAdvs, map.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
+  var budget = Math.max(0, Math.min((0, import_kolmafia7.myAdventures)() - map.keepAdvs, map.stopAtTurn - (0, import_kolmafia7.myTurncount)()));
   var turns = 0;
   var gems = 0;
   var unknown = 0;
@@ -3813,61 +4135,61 @@ function estimatePiles(map, piles, cache, others) {
       gems += 2 * level;
     }
   });
-  (0, import_kolmafia6.print)("Estimate only: 2 gems per required resistance, 1 turn per pile. " + (args.maxres ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
+  (0, import_kolmafia7.print)("Estimate only: 2 gems per required resistance, 1 turn per pile. " + (args.maxres ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
   var turnText = (n) => n + (n === 1 ? " turn" : " turns");
   totals.forEach((row) => {
     var peak = args.list || args.maxres ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest) : "";
-    (0, import_kolmafia6.print)(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
+    (0, import_kolmafia7.print)(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
   });
-  (0, import_kolmafia6.print)("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
-  (0, import_kolmafia6.print)("Excluded: " + below + " below minres, " + blocked + " need more resistance, " + over + " beyond turn budget, " + unknown + " unknown.");
+  (0, import_kolmafia7.print)("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
+  (0, import_kolmafia7.print)("Excluded: " + below + " below minres, " + blocked + " need more resistance, " + over + " beyond turn budget, " + unknown + " unknown.");
   if (unknown) {
-    (0, import_kolmafia6.print)("Run crimbohell scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
+    (0, import_kolmafia7.print)("Run crimbohell scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
   }
   if (others && args.minres === void 0) {
-    (0, import_kolmafia6.print)(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
+    (0, import_kolmafia7.print)(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
   }
-  (0, import_kolmafia6.print)(args.maxres ? "Remove maxres and add visit to collect with actual resistance." : "Add visit to spend turns.");
+  (0, import_kolmafia7.print)(args.maxres ? "Remove maxres and add visit to collect with actual resistance." : "Add visit to spend turns.");
 }
 var HellLabyrinth = /* @__PURE__ */ (function() {
   function HellLabyrinth2() {
     _classCallCheck4(this, HellLabyrinth2);
-    _defineProperty4(
+    _defineProperty5(
       this,
       "roomsFile",
       "crimbo26_rooms.txt"
     );
-    _defineProperty4(
+    _defineProperty5(
       this,
       "stateFile",
       "crimbo26_state.json"
     );
-    _defineProperty4(
+    _defineProperty5(
       this,
       "rooms",
       /* @__PURE__ */ new Map()
     );
-    _defineProperty4(this, "protos", {});
-    _defineProperty4(
+    _defineProperty5(this, "protos", {});
+    _defineProperty5(
       this,
       "towers",
       {}
     );
-    _defineProperty4(
+    _defineProperty5(
       this,
       "used",
       []
     );
-    _defineProperty4(
+    _defineProperty5(
       this,
       "stopAtTurn",
       Infinity
     );
-    _defineProperty4(this, "keepAdvs", 0);
-    _defineProperty4(this, "seq", 0);
+    _defineProperty5(this, "keepAdvs", 0);
+    _defineProperty5(this, "seq", 0);
   }
   return _createClass4(HellLabyrinth2, [{ key: "loadRooms", value: function loadRooms() {
-    var _iterator2 = _createForOfIteratorHelper5((0, import_kolmafia6.fileToBuffer)(this.roomsFile).split("\n")), _step2;
+    var _iterator2 = _createForOfIteratorHelper6((0, import_kolmafia7.fileToBuffer)(this.roomsFile).split("\n")), _step2;
     try {
       for (_iterator2.s(); !(_step2 = _iterator2.n()).done; ) {
         var line = _step2.value;
@@ -3882,7 +4204,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     } finally {
       _iterator2.f();
     }
-    var state = (0, import_kolmafia6.fileToBuffer)(this.stateFile);
+    var state = (0, import_kolmafia7.fileToBuffer)(this.stateFile);
     if (state !== "") {
       var json = JSON.parse(state);
       if (this.rooms.size > 0) {
@@ -3894,10 +4216,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     var more = true;
     while (more) {
       var json = JSON.parse(
-        (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=updates&since=${this.seq}`, false)
+        (0, import_kolmafia7.visitUrl)(`crimbo26.php?action=updates&since=${this.seq}`, false)
       );
       var newLines = "";
-      var _iterator3 = _createForOfIteratorHelper5(
+      var _iterator3 = _createForOfIteratorHelper6(
         json.rooms
       ), _step3;
       try {
@@ -3912,25 +4234,29 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       } finally {
         _iterator3.f();
       }
-      (0, import_kolmafia6.appendBufferToFile)(newLines, this.roomsFile);
+      (0, import_kolmafia7.appendBufferToFile)(newLines, this.roomsFile);
       Object.assign(this.protos, json.protos);
       this.seq = json.seq;
       this.towers = json.towers ?? this.towers;
       if (json.spent || json.towersused) {
-        this.used = [].concat(_toConsumableArray4(json.spent ?? []), _toConsumableArray4(json.towersused ?? []));
+        this.used = [].concat(_toConsumableArray5(json.spent ?? []), _toConsumableArray5(json.towersused ?? []));
       }
       more = json.more;
-      (0, import_kolmafia6.bufferToFile)(
+      (0, import_kolmafia7.bufferToFile)(
         JSON.stringify({ seq: this.seq, protos: this.protos }),
         this.stateFile
       );
     }
   } }, { key: "getRooms", value: function getRooms() {
-    var rooms = _toConsumableArray4(this.rooms.values());
+    var rooms = _toConsumableArray5(this.rooms.values());
     rooms.sort((a, b) => {
-      return this.getX(b) + this.getY(b) - (this.getX(a) + this.getY(a));
+      return this.distanceSquared(b) - this.distanceSquared(a);
     });
     return rooms;
+  } }, { key: "distanceSquared", value: function distanceSquared(room) {
+    return this.getX(room) ** 2 + this.getY(room) ** 2;
+  } }, { key: "isDiamondVein", value: function isDiamondVein(room) {
+    return Number(room[3]) === 3 && Number.isInteger(room[1]) && ELEMENTS[room[1] & 7] === "physical" && !this.isLocked(room) && !this.isUsed(room);
   } }, { key: "getX", value: function getX(room) {
     return room[0] % 1333 - 666;
   } }, {
@@ -4018,7 +4344,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     }
     return this.getRooms().filter((room) => {
       var letters = this.getCode(room).split("");
-      var _iterator4 = _createForOfIteratorHelper5(
+      var _iterator4 = _createForOfIteratorHelper6(
         search.split("")
       ), _step4;
       try {
@@ -4043,12 +4369,12 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
   } }, { key: "printZones", value: function printZones(search) {
     var rooms = this.findZones(search);
     if (rooms.length === 0) {
-      (0, import_kolmafia6.printHtml)(
+      (0, import_kolmafia7.printHtml)(
         `<font color="red">Couldn't find any zones for ${search}</font>`
       );
       return;
     }
-    var _iterator5 = _createForOfIteratorHelper5(rooms), _step5;
+    var _iterator5 = _createForOfIteratorHelper6(rooms), _step5;
     try {
       for (_iterator5.s(); !(_step5 = _iterator5.n()).done; ) {
         var room = _step5.value;
@@ -4056,7 +4382,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         if (this.isLocked(room)) {
           line += ` <font color="red">(locked)</font>`;
         }
-        (0, import_kolmafia6.printHtml)(line);
+        (0, import_kolmafia7.printHtml)(line);
       }
     } catch (err) {
       _iterator5.e(err);
@@ -4072,143 +4398,147 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
     );
     var rooms = tower ? [tower] : this.findZones(search).filter((room2) => !this.isLocked(room2));
     if (rooms.length !== 1) {
-      (0, import_kolmafia6.printHtml)(
+      (0, import_kolmafia7.printHtml)(
         `<font color="red">Found ${rooms.length} unlocked zones for ${search}, need exactly one to farm</font>`
       );
       this.printZones(search);
       return;
     }
     var room = rooms[0];
-    (0, import_kolmafia6.printHtml)(
+    (0, import_kolmafia7.printHtml)(
       `Farming <font color="blue">${tower ? this.getPoiName(room) : this.getZoneName(room)}</font> at <font color="green">${this.getPos(room)}</font>`
     );
-    (0, import_kolmafia6.setProperty)("_lastCombatLost", "false");
+    (0, import_kolmafia7.setProperty)("_lastCombatLost", "false");
     while (true) {
-      if ((0, import_kolmafia6.getProperty)("_lastCombatLost") === "true") {
-        (0, import_kolmafia6.print)("Lost last combat", "red");
+      if ((0, import_kolmafia7.getProperty)("_lastCombatLost") === "true") {
+        (0, import_kolmafia7.print)("Lost last combat", "red");
         return;
-      } else if ((0, import_kolmafia6.myAdventures)() === 0) {
-        (0, import_kolmafia6.print)("Out of advs", "red");
+      } else if ((0, import_kolmafia7.myAdventures)() === 0) {
+        (0, import_kolmafia7.print)("Out of advs", "red");
         return;
       } else if (this.reachedTurnLimit()) {
-        (0, import_kolmafia6.print)(`Reached turn limit of ${args.turns}`, "red");
+        (0, import_kolmafia7.print)(`Reached turn limit of ${args.turns}`, "red");
         return;
-      } else if ((0, import_kolmafia6.myMp)() <= 100) {
-        (0, import_kolmafia6.print)("Out of MP", "red");
+      } else if ((0, import_kolmafia7.myMp)() <= 100) {
+        (0, import_kolmafia7.print)("Out of MP", "red");
         return;
       }
-      if ((0, import_kolmafia6.myHp)() < (0, import_kolmafia6.myMaxhp)()) {
-        (0, import_kolmafia6.useSkill)(
+      if ((0, import_kolmafia7.myHp)() < (0, import_kolmafia7.myMaxhp)()) {
+        (0, import_kolmafia7.useSkill)(
           $skill`Cannelloni Cocoon`,
-          Math.ceil(((0, import_kolmafia6.myMaxhp)() - (0, import_kolmafia6.myHp)()) / 1e3)
+          Math.ceil(((0, import_kolmafia7.myMaxhp)() - (0, import_kolmafia7.myHp)()) / 1e3)
         );
       }
       burnExcessMp(true);
       if (tower) {
-        (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
-        if (!(0, import_kolmafia6.handlingChoice)()) {
-          (0, import_kolmafia6.print)(
+        (0, import_kolmafia7.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
+        if (!(0, import_kolmafia7.handlingChoice)()) {
+          (0, import_kolmafia7.print)(
             `The tower has stopped giving a choice, seems like you're done here.`,
             "red"
           );
           return;
         }
-        (0, import_kolmafia6.runChoice)(1);
-        (0, import_kolmafia6.visitUrl)("main.php");
+        (0, import_kolmafia7.runChoice)(1);
+        (0, import_kolmafia7.visitUrl)("main.php");
       } else {
-        (0, import_kolmafia6.visitUrl)(
+        (0, import_kolmafia7.visitUrl)(
           `crimbo26.php?action=adventure&pos=${this.getPos(room)}`,
           false
         );
       }
-      if ((0, import_kolmafia6.currentRound)() === 0) {
-        (0, import_kolmafia6.abort)("Adventured but didn't get a fight!");
+      if ((0, import_kolmafia7.currentRound)() === 0) {
+        (0, import_kolmafia7.abort)("Adventured but didn't get a fight!");
       }
       Macro.skill($skill`Saucegeyser`).repeat().submit();
     }
   } }, { key: "reachedTurnLimit", value: function reachedTurnLimit() {
-    return (0, import_kolmafia6.myTurncount)() >= this.stopAtTurn || (0, import_kolmafia6.myAdventures)() <= this.keepAdvs;
+    return (0, import_kolmafia7.myTurncount)() >= this.stopAtTurn || (0, import_kolmafia7.myAdventures)() <= this.keepAdvs;
   } }, { key: "shouldFeedDemon", value: function shouldFeedDemon(page, room) {
-    if (args.demonprice <= 0) return false;
+    var cap = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : args.demonprice;
+    if (cap <= 0) return false;
     var match = page.match(/descitem\((\d+)\)/);
-    if (!args.diamonds && import_kolmafia6.sessionStorage.getItem("checkedMall") !== "true") {
-      import_kolmafia6.sessionStorage.setItem("checkedMall", "true");
-      (0, import_kolmafia6.cliExecute)("mallcheck");
+    if (!args.diamonds && import_kolmafia7.sessionStorage.getItem("checkedMall") !== "true") {
+      import_kolmafia7.sessionStorage.setItem("checkedMall", "true");
+      (0, import_kolmafia7.cliExecute)("mallcheck");
     }
     if (!match) {
-      (0, import_kolmafia6.print)(
+      (0, import_kolmafia7.print)(
         `Couldn't figure out what the demon at ${this.getPos(room)} wants`,
         "red"
       );
       return false;
     }
-    var item = (0, import_kolmafia6.descToItem)(match[1]);
+    var item = (0, import_kolmafia7.descToItem)(match[1]);
     if (args.diamonds && !(item.inebriety > 0)) {
-      (0, import_kolmafia6.print)("Unrecognized booze request at " + this.getPos(room) + ". Skipping.", "gray");
+      (0, import_kolmafia7.print)("Unrecognized booze request at " + this.getPos(room) + ". Skipping.", "gray");
       return false;
     }
-    var price = args.diamonds ? (0, import_kolmafia6.mallPrice)(item) : (0, import_kolmafia6.historicalPrice)(item);
-    if (!(price > 0 && price <= args.demonprice)) {
-      (0, import_kolmafia6.print)(
-        `Demon wants ${item} (price ${price}, cap ${args.demonprice}). Skipping`,
+    var price = args.diamonds ? (0, import_kolmafia7.mallPrice)(item) : (0, import_kolmafia7.historicalPrice)(item);
+    if (!(price > 0 && price <= cap)) {
+      (0, import_kolmafia7.print)(
+        `Demon wants ${item} (price ${price}, cap ${cap}). Skipping`,
         "gray"
       );
       return false;
     }
-    if ((0, import_kolmafia6.itemAmount)(item) === 0) {
+    if ((0, import_kolmafia7.itemAmount)(item) === 0) {
       if (args.demonbuy) {
-        var result = (0, import_kolmafia6.buy)(item, 1, args.demonprice);
-        if (result && (0, import_kolmafia6.itemAmount)(item) > 0) {
-          (0, import_kolmafia6.print)(`Demon wanted ${item} which you now have...`, "gray");
+        var result = (0, import_kolmafia7.buy)(item, 1, cap);
+        if (result && (0, import_kolmafia7.itemAmount)(item) > 0) {
+          (0, import_kolmafia7.print)(`Demon wanted ${item} which you now have...`, "gray");
           return true;
         }
       }
-      (0, import_kolmafia6.print)(`Demon wants ${item} but you don't have any, skipping`, "gray");
+      (0, import_kolmafia7.print)(`Demon wants ${item} but you don't have any, skipping`, "gray");
       return false;
     }
     return true;
   } }, { key: "visitPoi", value: function visitPoi(room) {
-    var page = (0, import_kolmafia6.visitUrl)(
+    if ([3, 13].includes(Number(room[3])) || /\bvein\b/i.test(this.getPoiName(room))) {
+      throw new Error("Veins require the dedicated diamond route.");
+    }
+    var page = (0, import_kolmafia7.visitUrl)(
       `crimbo26.php?action=poi&pos=${this.getPos(room)}`,
       false
     );
-    if (!(0, import_kolmafia6.handlingChoice)()) {
+    if (!(0, import_kolmafia7.handlingChoice)()) {
       var requires = page.match(/\((requires \d+ [a-zA-Z ]+)\)/);
       var name = this.getPoiName(room).replace(/^(A|An|The) /, "");
       var reason = `No choice at ${this.getPos(room)}? You likely failed a ${ELEMENTS[room[1] & 7]} resistance test.`;
       if (requires) {
         reason = `The <font color="${ELEMENT_COLORS[ELEMENTS[room[1] & 7]]}">${name}</font> at ${this.getPos(room)} ${requires[1]}`;
-      } else if ((0, import_kolmafia6.myAdventures)() <= 0) {
+      } else if ((0, import_kolmafia7.myAdventures)() <= 0) {
         reason = `${name} has no choice at ${this.getPos(room)}, <font color="red">NOTE: You're out of adventures.</font>`;
       }
       var _loop = function _loop2() {
-        var _Object$entries$_i = _slicedToArray3(_Object$entries[_i2], 2), element = _Object$entries$_i[0], color = _Object$entries$_i[1];
+        var _Object$entries$_i = _slicedToArray4(_Object$entries[_i2], 2), element = _Object$entries$_i[0], color = _Object$entries$_i[1];
         var modifier = `${element.charAt(0).toUpperCase()}${element.slice(1)} Resistance`;
         reason = reason.replace(
           new RegExp(`(\\d+ )?${element} resistance`, "g"),
-          (text) => `<font color="${color}">${text}</font> (You have ${(0, import_kolmafia6.numericModifier)(modifier)})`
+          (text) => `<font color="${color}">${text}</font> (You have ${(0, import_kolmafia7.numericModifier)(modifier)})`
         );
       };
       for (var _i2 = 0, _Object$entries = Object.entries(ELEMENT_COLORS); _i2 < _Object$entries.length; _i2++) {
         _loop();
       }
-      (0, import_kolmafia6.printHtml)(reason);
+      (0, import_kolmafia7.printHtml)(reason);
     } else if (this.getPoiName(room) !== "A Sober Demon" || this.shouldFeedDemon(page, room)) {
-      if (!(0, import_kolmafia6.handlingChoice)()) {
-        (0, import_kolmafia6.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
+      if (!(0, import_kolmafia7.handlingChoice)()) {
+        (0, import_kolmafia7.visitUrl)(`crimbo26.php?action=poi&pos=${this.getPos(room)}`, false);
       }
-      (0, import_kolmafia6.runChoice)(1);
+      (0, import_kolmafia7.runChoice)(1);
     }
-    (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+    (0, import_kolmafia7.visitUrl)("crimbo26.php?action=leave", false);
   } }, { key: "visitPois", value: function visitPois(targets) {
-    var poiNames = _toConsumableArray4(
+    var poiNames = _toConsumableArray5(
       new Set(
         this.getRooms().filter((room2) => room2[3] !== 10).map((room2) => this.getPoiName(room2))
       )
     ).filter((poi) => poi !== "");
     var wanted = [];
     var failed = false;
-    var _iterator6 = _createForOfIteratorHelper5(
+    var _iterator6 = _createForOfIteratorHelper6(
       targets
     ), _step6;
     try {
@@ -4225,9 +4555,9 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
         }
         failed = true;
         if (matches.length === 0) {
-          (0, import_kolmafia6.print)(`Don't know the POI: ${target}`, "red");
+          (0, import_kolmafia7.print)(`Don't know the POI: ${target}`, "red");
         } else {
-          (0, import_kolmafia6.print)(
+          (0, import_kolmafia7.print)(
             `'${target}' matches too many POIs: ${matches.join(", ")}`,
             "red"
           );
@@ -4243,31 +4573,39 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       _iterator6.f();
     }
     if (failed) {
-      (0, import_kolmafia6.printHtml)(
+      (0, import_kolmafia7.printHtml)(
         `<font color="purple">Valid POIs are: ${poiNames.sort().map(
           (s, ind) => `<font color="${ind % 2 === 0 ? "darkgreen" : "lightgreen"}">${s}</font>`
         ).join(", ")}</font>`
       );
       return;
     }
+    if (wanted.some((name) => /\bvein\b/i.test(name))) {
+      if (args.minres !== void 0 || args.maxres) throw new Error("Resistance filters apply only to gem piles.");
+      if (wanted.length !== 1 || !/^(?:a )?gem vein$/i.test(wanted[0])) {
+        throw new Error("Use diamonds alone for neutral ordinary veins. Giant and mixed vein targets are disabled.");
+      }
+      this.diamondVeins(false);
+      return;
+    }
     var cache = readRequirements();
     var lastBurnCheck = -1;
-    var _iterator7 = _createForOfIteratorHelper5(
+    var _iterator7 = _createForOfIteratorHelper6(
       orderedTargets(this, wanted, cache)
     ), _step7;
     try {
       for (_iterator7.s(); !(_step7 = _iterator7.n()).done; ) {
         var room = _step7.value;
-        if ((0, import_kolmafia6.myAdventures)() <= 0) {
-          (0, import_kolmafia6.print)(`Not continuing, you're out of adventures.`, "red");
+        if ((0, import_kolmafia7.myAdventures)() <= 0) {
+          (0, import_kolmafia7.print)(`Not continuing, you're out of adventures.`, "red");
           return;
         }
         if (this.reachedTurnLimit()) {
-          (0, import_kolmafia6.print)(`Reached turn limit of ${args.turns}`, "blue");
+          (0, import_kolmafia7.print)(`Reached turn limit of ${args.turns}`, "blue");
           return;
         }
-        if (lastBurnCheck !== (0, import_kolmafia6.myTurncount)()) {
-          lastBurnCheck = (0, import_kolmafia6.myTurncount)();
+        if (lastBurnCheck !== (0, import_kolmafia7.myTurncount)()) {
+          lastBurnCheck = (0, import_kolmafia7.myTurncount)();
           burnExcessMp(false);
         }
         if (args.list) printStop(this, room, cache, "Visiting");
@@ -4279,50 +4617,60 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       _iterator7.f();
     }
   } }, { key: "diamondVeins", value: function diamondVeins() {
+    var _this = this;
+    var includeDemons = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : true;
+    if (args.turns !== void 0 && !Number.isSafeInteger(args.turns)) throw new Error("Use whole-number turns.");
     var neutral = this.getRooms().filter(
       (room2) => ELEMENTS[room2[1] & 7] === "physical" && !this.isLocked(room2) && !this.isUsed(room2)
     );
-    var veins = neutral.filter((room2) => Number(room2[3]) === 3);
-    var demons = args.demonprice > 0 ? neutral.filter((room2) => Number(room2[3]) === 5) : [];
-    var budget = Math.max(0, Math.min((0, import_kolmafia6.myAdventures)() - this.keepAdvs, this.stopAtTurn - (0, import_kolmafia6.myTurncount)()));
+    var veins = neutral.filter((room2) => this.isDiamondVein(room2));
+    var log = readVeins();
+    var plan = chooseGear(!!args.stack, log);
+    var rate = plan ? estimate(log, plan) : 4.5;
+    var cap = includeDemons ? args.demonprice : 0;
+    if (plan && veins.length) {
+      if (rate >= 5) cap = 0;
+      else if (args.diamondvalue !== void 0) {
+        cap = Math.min(cap, Math.ceil((5 - rate) * args.diamondvalue) - 1);
+      }
+    }
+    var demons = cap > 0 ? neutral.filter((room2) => Number(room2[3]) === 5) : [];
+    var budget = Math.max(0, Math.min((0, import_kolmafia7.myAdventures)() - this.keepAdvs, this.stopAtTurn - (0, import_kolmafia7.myTurncount)()));
     var trades = Math.min(demons.length, budget);
     var fallback = Math.min(veins.length, budget);
-    var best = trades * 5 + Math.min(veins.length, budget - trades) * 4.5;
-    (0, import_kolmafia6.print)(veins.length + " available neutral Gem Veins. Shared neutral Sober Demon candidates: " + demons.length + ". Giant veins excluded.", "blue");
+    var best = trades * 5 + Math.min(veins.length, budget - trades) * rate;
+    (0, import_kolmafia7.print)(veins.length + " available neutral Gem Veins. Shared neutral Sober Demon candidates: " + demons.length + ". Giant veins excluded.", "blue");
+    (0, import_kolmafia7.print)(plan ? "Vein gear: " + describe(plan) + " (~" + rate.toFixed(2) + " diamonds/turn)" : "No eligible mining gear. Vein estimates assume a mattock.");
+    if (includeDemons && cap === 0) (0, import_kolmafia7.print)("Skipping Sober Demons for this route.");
     if (demons.length) {
-      (0, import_kolmafia6.print)("First try drinks up to " + args.demonprice + " Meat (" + (args.demonbuy ? "purchases enabled" : "inventory only") + "). Shared trades may disappear.");
+      (0, import_kolmafia7.print)("First try drinks up to " + cap + " Meat (" + (args.demonbuy ? "purchases enabled" : "inventory only") + "). Shared trades may disappear.");
     }
     if (!args.visit) {
-      (0, import_kolmafia6.print)("Veins alone: ~" + fallback * 4.5 + " diamonds in " + fallback + " turns.");
-      if (trades) (0, import_kolmafia6.print)("With " + trades + " successful trades: ~" + best + " diamonds in " + Math.min(budget, veins.length + trades) + " turns.");
+      (0, import_kolmafia7.print)("Veins alone: ~" + fallback * rate + " diamonds in " + fallback + " turns.");
+      if (trades) (0, import_kolmafia7.print)("With " + trades + " successful trades: ~" + best + " diamonds in " + Math.min(budget, veins.length + trades) + " turns.");
       if (args.list) {
         demons.slice(0, trades).forEach((room2, i) => printStop(this, room2, {}, "Candidate #" + (i + 1)));
         veins.slice(0, fallback).forEach((room2, i) => printStop(this, room2, {}, "Fallback #" + (i + 1)));
       }
-      (0, import_kolmafia6.print)("Preview only. Add visit to check requests and collect.");
+      (0, import_kolmafia7.print)("Preview only. Add visit to check requests and collect.");
       return;
     }
     if (!trades && !fallback) return;
-    if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0) throw new Error("Finish your current encounter first.");
-    var mattock = import_kolmafia6.Item.get("7-Foot Dwarven mattock");
-    var diamond = import_kolmafia6.Item.get("Hell diamond");
-    var weapon = import_kolmafia6.Slot.get("weapon");
-    var offhand = import_kolmafia6.Slot.get("off-hand");
-    var oldWeapon = (0, import_kolmafia6.equippedItem)(weapon);
-    var oldOffhand = (0, import_kolmafia6.equippedItem)(offhand);
-    var start = (0, import_kolmafia6.myTurncount)();
-    var initial = (0, import_kolmafia6.itemAmount)(diamond);
+    if ((0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0) throw new Error("Finish your current encounter first.");
+    var diamond = import_kolmafia7.Item.get("Hell diamond");
+    var start = (0, import_kolmafia7.myTurncount)();
+    var initial = (0, import_kolmafia7.itemAmount)(diamond);
     var lastBurn = -1;
     var completed = 0;
     try {
-      var _iterator8 = _createForOfIteratorHelper5(
+      var _iterator8 = _createForOfIteratorHelper6(
         demons
       ), _step8;
       try {
         for (_iterator8.s(); !(_step8 = _iterator8.n()).done; ) {
           var room = _step8.value;
-          if (this.reachedTurnLimit() || (0, import_kolmafia6.myAdventures)() <= 0) break;
-          var before = (0, import_kolmafia6.myTurncount)();
+          if (this.reachedTurnLimit() || (0, import_kolmafia7.myAdventures)() <= 0) break;
+          var before = (0, import_kolmafia7.myTurncount)();
           if (lastBurn !== before) {
             burnExcessMp(false);
             lastBurn = before;
@@ -4331,22 +4679,22 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           var pos = this.getPos(room);
           var url = "crimbo26.php?action=poi&pos=" + pos;
           try {
-            var page = (0, import_kolmafia6.visitUrl)(url, false);
-            var offer = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
-            if (offer && !/leave|walk away/i.test(offer) && this.shouldFeedDemon(page, room)) {
+            var page = (0, import_kolmafia7.visitUrl)(url, false);
+            var offer = (0, import_kolmafia7.handlingChoice)() ? (0, import_kolmafia7.availableChoiceOptions)()[1] : "";
+            if (offer && !/leave|walk away/i.test(offer) && this.shouldFeedDemon(page, room, cap)) {
               var _current$match, _page$match;
-              var current = (0, import_kolmafia6.handlingChoice)() ? page : (0, import_kolmafia6.visitUrl)(url, false);
-              var option = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
+              var current = (0, import_kolmafia7.handlingChoice)() ? page : (0, import_kolmafia7.visitUrl)(url, false);
+              var option = (0, import_kolmafia7.handlingChoice)() ? (0, import_kolmafia7.availableChoiceOptions)()[1] : "";
               if (option && !/leave|walk away/i.test(option) && ((_current$match = current.match(/descitem\((\d+)\)/)) === null || _current$match === void 0 ? void 0 : _current$match[1]) === ((_page$match = page.match(/descitem\((\d+)\)/)) === null || _page$match === void 0 ? void 0 : _page$match[1])) {
                 if (args.list) printStop(this, room, {}, "Trading");
-                (0, import_kolmafia6.runChoice)(1);
+                (0, import_kolmafia7.runChoice)(1);
               }
             }
           } finally {
-            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+            (0, import_kolmafia7.visitUrl)("crimbo26.php?action=leave", false);
           }
-          var spent = (0, import_kolmafia6.myTurncount)() - before;
-          if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0 || spent < 0 || spent > 1) {
+          var spent = (0, import_kolmafia7.myTurncount)() - before;
+          if ((0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0 || spent < 0 || spent > 1) {
             throw new Error("Unexpected Sober Demon result at " + pos + ". Stopping.");
           }
           if (spent === 1) completed++;
@@ -4356,55 +4704,61 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       } finally {
         _iterator8.f();
       }
-      if (!veins.length || this.reachedTurnLimit() || (0, import_kolmafia6.myAdventures)() <= 0) return;
-      if (oldWeapon !== mattock && !(0, import_kolmafia6.itemAmount)(mattock)) {
-        throw new Error("Put the 7-Foot Dwarven mattock in inventory or equip it first.");
-      }
-      if (oldWeapon !== mattock && !(0, import_kolmafia6.equip)(weapon, mattock)) {
-        throw new Error("Could not equip the 7-Foot Dwarven mattock.");
-      }
-      var _iterator9 = _createForOfIteratorHelper5(
-        veins
-      ), _step9;
-      try {
-        for (_iterator9.s(); !(_step9 = _iterator9.n()).done; ) {
-          var _room = _step9.value;
-          if (this.reachedTurnLimit() || (0, import_kolmafia6.myAdventures)() <= 0) break;
-          if (lastBurn !== (0, import_kolmafia6.myTurncount)()) burnExcessMp(false);
-          if ((0, import_kolmafia6.equippedItem)(weapon) !== mattock) throw new Error("Mattock is no longer equipped.");
-          if (args.list) printStop(this, _room, {}, "Visiting");
-          var _before = (0, import_kolmafia6.myTurncount)();
-          var _pos = this.getPos(_room);
-          try {
-            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=poi&pos=" + _pos, false);
-            var _option = (0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)()[1] : "";
-            if (!_option || /pick[ -]?axe|crimbonium|leave|walk away/i.test(_option)) {
-              (0, import_kolmafia6.print)("No ordinary collection option at " + _pos + ". Stopping. Options: " + JSON.stringify((0, import_kolmafia6.handlingChoice)() ? (0, import_kolmafia6.availableChoiceOptions)() : {}), "red");
-              break;
+      if (!veins.length || this.reachedTurnLimit() || (0, import_kolmafia7.myAdventures)() <= 0) return;
+      if (!plan) throw new Error("No eligible tool in inventory. Equip a 7-Foot Dwarven mattock or try stack.");
+      withGear(plan, () => {
+        var _iterator9 = _createForOfIteratorHelper6(
+          veins
+        ), _step9;
+        try {
+          var _loop3 = function _loop32() {
+            var room2 = _step9.value;
+            if (_this.reachedTurnLimit() || (0, import_kolmafia7.myAdventures)() <= 0) return 0;
+            if (lastBurn !== (0, import_kolmafia7.myTurncount)()) burnExcessMp(false);
+            var pos2 = _this.getPos(room2);
+            var validate = () => {
+              var current2 = _this.rooms.get(room2[0]);
+              if (!current2 || !_this.isDiamondVein(current2) || _this.getPoiName(current2) !== _this.getPoiName(room2)) {
+                throw new Error("Ineligible diamond vein at " + pos2);
+              }
+              verifyGear(plan);
+            };
+            validate();
+            if (args.list) printStop(_this, room2, {}, "Visiting");
+            try {
+              var page2 = (0, import_kolmafia7.visitUrl)("crimbo26.php?action=poi&pos=" + pos2, false);
+              var options = (0, import_kolmafia7.handlingChoice)() ? (0, import_kolmafia7.availableChoiceOptions)() : {};
+              var choices = Object.entries(options).filter(
+                (_ref) => {
+                  var _ref2 = _slicedToArray4(_ref, 2), label = _ref2[1];
+                  return /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) && !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label));
+                }
+              );
+              if (choices.length !== 1 || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page2)) {
+                (0, import_kolmafia7.print)("No clear ordinary collection option at " + pos2 + ". Stopping. Options: " + JSON.stringify(options), "red");
+                return 0;
+              }
+              validate();
+              recordVein(log, _this.getX(room2), _this.getY(room2), () => (0, import_kolmafia7.runChoice)(Number(choices[0][0])));
+            } finally {
+              (0, import_kolmafia7.visitUrl)("crimbo26.php?action=leave", false);
             }
-            (0, import_kolmafia6.runChoice)(1);
-          } finally {
-            (0, import_kolmafia6.visitUrl)("crimbo26.php?action=leave", false);
+            if ((0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0) throw new Error("Unexpected encounter at " + pos2);
+          }, _ret2;
+          for (_iterator9.s(); !(_step9 = _iterator9.n()).done; ) {
+            _ret2 = _loop3();
+            if (_ret2 === 0) break;
           }
-          if ((0, import_kolmafia6.handlingChoice)() || (0, import_kolmafia6.currentRound)() > 0 || (0, import_kolmafia6.myTurncount)() !== _before + 1) {
-            (0, import_kolmafia6.print)("Unexpected encounter or turn cost at " + _pos + ". Stopping.", "red");
-            break;
-          }
+        } catch (err) {
+          _iterator9.e(err);
+        } finally {
+          _iterator9.f();
         }
-      } catch (err) {
-        _iterator9.e(err);
-      } finally {
-        _iterator9.f();
-      }
+      });
     } finally {
-      if ((0, import_kolmafia6.equippedItem)(weapon) !== oldWeapon && !(0, import_kolmafia6.equip)(weapon, oldWeapon)) {
-        (0, import_kolmafia6.print)("Could not restore " + oldWeapon + ".", "red");
-      }
-      if ((0, import_kolmafia6.equippedItem)(offhand) !== oldOffhand && !(0, import_kolmafia6.equip)(offhand, oldOffhand)) {
-        (0, import_kolmafia6.print)("Could not restore " + oldOffhand + ".", "red");
-      }
-      if (demons.length) (0, import_kolmafia6.print)("Neutral Sober Demon turns: " + completed);
-      (0, import_kolmafia6.print)("Hell diamonds gained: " + ((0, import_kolmafia6.itemAmount)(diamond) - initial) + ". Turns spent: " + ((0, import_kolmafia6.myTurncount)() - start) + ".", "blue");
+      reportVeins(log);
+      if (demons.length) (0, import_kolmafia7.print)("Neutral Sober Demon turns: " + completed);
+      (0, import_kolmafia7.print)("Hell diamonds gained: " + ((0, import_kolmafia7.itemAmount)(diamond) - initial) + ". Turns spent: " + ((0, import_kolmafia7.myTurncount)() - start) + ".", "blue");
     }
   } }, { key: "dumpRooms", value: function dumpRooms() {
     var lines = [
@@ -4413,13 +4767,13 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       "# used: you already did this POI",
       "id	x	y	element	exits	zone	poiType	poiName	gateTower	locked	used	image"
     ];
-    var _iterator0 = _createForOfIteratorHelper5(
+    var _iterator0 = _createForOfIteratorHelper6(
       this.getRooms()
     ), _step0;
     try {
       for (_iterator0.s(); !(_step0 = _iterator0.n()).done; ) {
         var room = _step0.value;
-        var fields = [
+        var fields2 = [
           room[0],
           this.getX(room),
           this.getY(room),
@@ -4433,16 +4787,16 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           this.isUsed(room),
           room[6]
         ];
-        lines.push(fields.join("	"));
+        lines.push(fields2.join("	"));
       }
     } catch (err) {
       _iterator0.e(err);
     } finally {
       _iterator0.f();
     }
-    (0, import_kolmafia6.bufferToFile)(`${lines.join("\n")}
+    (0, import_kolmafia7.bufferToFile)(`${lines.join("\n")}
 `, "crimbo26_poi_dump.tsv");
-    (0, import_kolmafia6.print)(`Dumped ${this.rooms.size} rooms to crimbo26_poi_dump.tsv`, "blue");
+    (0, import_kolmafia7.print)(`Dumped ${this.rooms.size} rooms to crimbo26_poi_dump.tsv`, "blue");
   } }]);
 })();
 function main() {
@@ -4452,20 +4806,31 @@ function main() {
     Args.showHelp(args);
     return;
   }
+  if (args.stats) {
+    if (!args.diamonds || args.visit) throw new Error("Use crimbohell diamonds stats without visit.");
+    readVeins(true);
+    return;
+  }
+  if (!args.diamonds && (args.stack || args.diamondvalue !== void 0)) {
+    throw new Error("stack and diamondvalue require diamonds.");
+  }
+  if (args.diamondvalue !== void 0 && !(Number.isFinite(args.diamondvalue) && args.diamondvalue > 0)) {
+    throw new Error("diamondvalue must be positive.");
+  }
   var labyrinth = new HellLabyrinth();
   labyrinth.loadRooms();
   labyrinth.updateRooms();
   if (args.turns !== void 0 && args.turns < 0) {
     labyrinth.keepAdvs = -args.turns;
   } else if (args.turns !== void 0) {
-    labyrinth.stopAtTurn = (0, import_kolmafia6.myTurncount)() + args.turns;
+    labyrinth.stopAtTurn = (0, import_kolmafia7.myTurncount)() + args.turns;
   }
   if (args.maxres && args.visit) {
     throw new Error("maxres is preview-only. Remove visit to plan or remove maxres to collect.");
   }
   if (args.diamonds) {
     if (args.farm || args.scan || args.zone || args.dump || args.minres !== void 0 || args.maxres || args.turns !== void 0 && !Number.isInteger(args.turns)) {
-      throw new Error("Use diamonds with list, visit, noburn, demonprice, demonbuy and whole-number turns only.");
+      throw new Error("Use diamonds with list, visit, noburn, stack, demonprice, demonbuy, diamondvalue or whole-number turns.");
     }
     if (!Number.isSafeInteger(args.demonprice) || args.demonprice < 0) {
       throw new Error("Use a nonnegative whole Meat value for demonprice.");
@@ -4482,7 +4847,7 @@ function main() {
   } else if (args.farm) {
     if (args.visit) labyrinth.farmZone(args.farm);
     else
-      (0, import_kolmafia6.print)("Add visit to spend turns farming.", "red");
+      (0, import_kolmafia7.print)("Add visit to spend turns farming.", "red");
   } else {
     labyrinth.visitPois(args.targetpoi);
   }
