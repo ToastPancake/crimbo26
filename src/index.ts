@@ -62,14 +62,14 @@ const args = Args.create(
       help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
     }),
     element: Args.string({
-      help: "Only visit the POI in this element, use 'none' to avoid elemental zones (eg, for diamonds)",
+      help: "Only visit the POI in this element",
       options: [
         ["hot"],
         ["cold"],
         ["stench"],
         ["spooky"],
         ["sleaze"],
-        ["none"],
+        ["none", "May not be relevant as an option"],
         ["physical"],
       ],
     }),
