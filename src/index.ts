@@ -688,12 +688,20 @@ class HellLabyrinth {
         }
 
         const element = ELEMENTS[room[1] & 7];
+
+        // We always fail the resist test in the current outfit
+        if (room[3] !== 7 || !this.pileResist.has(this.getPos(room))) {
+          this.visitPoi(room);
+
+          // If it's not a res test, or we did not fail it
+          if (room[3] !== 7 || !this.pileResist.has(this.getPos(room))) {
+            continue;
+          }
+        }
+
         const needed = this.getMinResist(room);
 
-        if (
-          room[3] === 7 &&
-          numericModifier(`${element} Resistance`) < needed
-        ) {
+        if (numericModifier(`${element} Resistance`) < needed) {
           if ((allRes.get(element) ?? 0) >= needed) {
             maximizeCached([allResMaximize]);
 
