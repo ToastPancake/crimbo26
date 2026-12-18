@@ -70,6 +70,7 @@ const args = Args.create(
         ["spooky"],
         ["sleaze"],
         ["none"],
+        ["physical"],
       ],
     }),
     demonprice: Args.number({
