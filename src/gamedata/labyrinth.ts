@@ -7,11 +7,12 @@ import {
   visitUrl,
 } from "kolmafia";
 
-import { NO_POI, RawRoom, Room } from "./room";
+import { NO_POI, PILE_OF_GEMS, RawRoom, Room } from "./room";
 
 const ROOMS_FILE = "crimbo26_rooms.txt";
 const STATE_FILE = "crimbo26_state.json";
 const PILE_RESIST_PREF = "crimbo26PileResist";
+const PILE_RESIST_URL = "https://crimbo26.lib.co.nz/piles.json";
 
 export class Labyrinth {
   readonly rooms: Map<number, Room> = new Map();
@@ -87,6 +88,37 @@ export class Labyrinth {
 
       if (room && !this.isUsed(room)) {
         this.pileResist.set(room.pos, parseInt(resist));
+      }
+    }
+
+    const unknownPiles = [...this.rooms.values()].filter(
+      (room) =>
+        room.poiType === PILE_OF_GEMS &&
+        !this.isUsed(room) &&
+        !this.isLocked(room) &&
+        !this.pileResist.has(room.pos),
+    );
+
+    // Why make a request if there's <=2 piles unknown!
+    if (unknownPiles.length > 2) {
+      this.loadSharedPileResist();
+    }
+  }
+
+  private loadSharedPileResist() {
+    let piles: { x: number; y: number; resist: number }[];
+
+    try {
+      piles = JSON.parse(visitUrl(PILE_RESIST_URL, false)).piles;
+    } catch {
+      return;
+    }
+
+    for (const pile of piles) {
+      const room = this.rooms.get(Room.idAt(pile.x, pile.y));
+
+      if (room && !this.isUsed(room)) {
+        this.pileResist.set(room.pos, pile.resist);
       }
     }
   }
