@@ -71,9 +71,18 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
 
       const needed = labyrinth.minResist(room);
 
+      if (
+        resistance(room.element) < needed &&
+        planner.mightReach(room.element, needed)
+      ) {
+        printHtml(
+          `<font color="gray"><font color="${ELEMENT_COLORS[room.element]}">${labyrinth.poiName(room)}</font> at ${room.pos} needs at least <font color="${ELEMENT_COLORS[room.element]}">${needed} ${room.element} resistance</font>, you have ${resistance(room.element)}, switching outfits...</font>`,
+        );
+      }
+
       if (!planner.reach(room.element, needed)) {
         printHtml(
-          `<font color="gray">Skipping ${labyrinth.poiName(room)} at ${room.pos}, needs at least <font color="${ELEMENT_COLORS[room.element]}">${needed} ${room.element} resistance</font>, you have ${resistance(room.element)}</font>`,
+          `<font color="gray">Skipping <font color="${ELEMENT_COLORS[room.element]}">${labyrinth.poiName(room)}</font> at ${room.pos}, needs at least <font color="${ELEMENT_COLORS[room.element]}">${needed} ${room.element} resistance</font>, you have ${resistance(room.element)}</font>`,
         );
 
         continue;
@@ -162,7 +171,13 @@ function visitPoi(labyrinth: Labyrinth, room: Room, retried = false): void {
     const requires = page.match(/\((requires (\d+) [a-zA-Z ]+)\)/);
 
     if (requires) {
+      const firstFailure = !labyrinth.pileResist.has(room.pos);
       labyrinth.pileResist.set(room.pos, parseInt(requires[2]));
+
+      if (firstFailure) {
+        visitUrl("crimbo26.php?action=leave", false);
+        return;
+      }
     } else if (myAdventures() > 0 && !retried) {
       // Player was likely already in the labyrinth
       return visitPoi(labyrinth, room, true);

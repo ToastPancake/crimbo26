@@ -42,6 +42,13 @@ export class ResistancePlanner {
     this.readAllRes();
   }
 
+  mightReach(element: string, needed: number): boolean {
+    return (
+      (this.allResOutfit.get(element) ?? 0) >= needed ||
+      (this.bestSpecialized.get(element) ?? Infinity) >= needed
+    );
+  }
+
   reach(element: string, needed: number): boolean {
     if (resistance(element) >= needed) {
       return true;
