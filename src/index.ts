@@ -48,17 +48,28 @@ const args = Args.create(
   "crimbo_26",
   "A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbohell dump' or set them to an option such as 'crimbohell targetpoi=\"Sober Demon\"'. You can also set the preferences to set those options",
   {
-    zone: Args.string({
-      help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
-    }),
     targetpoi: Args.strings({
-      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. Eg 'targetpoi=\"sober demon, meat mound\"'",
+      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. Eg 'targetpoi=\"sober demon, meat mound\"', you can change this to a lot of POI names, do 'targetpoi=\"abc\"' if you want to see possibilities. You can do partials 'targetpoi=\"stench gems\"' instead of typing it all out.",
       default: [
         "Pile of Spooky Gems",
         "Pile of Sleaze Gems",
         "Pile of Cold Gems",
         "Pile of Hot Gems",
         "Pile of Stench Gems",
+      ],
+    }),
+    zone: Args.string({
+      help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
+    }),
+    element: Args.string({
+      help: "Only visit the POI in this element, use 'none' to avoid elemental zones (eg, for diamonds)",
+      options: [
+        ["hot"],
+        ["cold"],
+        ["stench"],
+        ["spooky"],
+        ["sleaze"],
+        ["none"],
       ],
     }),
     demonprice: Args.number({
@@ -637,7 +648,10 @@ class HellLabyrinth {
       (room) =>
         wanted.includes(this.getPoiName(room)) &&
         !this.isUsed(room) &&
-        !this.isLocked(room),
+        !this.isLocked(room) &&
+        (args.element === undefined ||
+          ELEMENTS[room[1] & 7] ===
+            (args.element === "none" ? "" : args.element)),
     );
     // Highest resist each element's piles need
     const highest: Map<string, number> = new Map();
