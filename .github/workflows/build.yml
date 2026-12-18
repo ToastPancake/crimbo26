@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node --check built/scripts/crimbohell.js
+      - run: node test/veins.cjs
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

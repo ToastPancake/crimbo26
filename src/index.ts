@@ -7,8 +7,6 @@ import {
   cliExecute,
   currentRound,
   descToItem,
-  equip,
-  equippedItem,
   fileToBuffer,
   getProperty,
   handlingChoice,
@@ -28,7 +26,6 @@ import {
   runChoice,
   sessionStorage,
   setProperty,
-  Slot,
   useSkill,
   visitUrl,
 } from "kolmafia";
@@ -36,6 +33,8 @@ import { $skill, Macro } from "libram";
 
 import { ELEMENT_COLORS, ELEMENTS, WORDS } from "./data";
 import { Args } from "./GrimArgs";
+
+import { chooseGear, describe, estimate, readVeins, recordVein, reportVeins, verifyGear, withGear } from "./veins";
 
 const args = Args.create(
   "crimbo_26",
@@ -64,6 +63,18 @@ const args = Args.create(
     }),
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set",
+    }),
+    stack: Args.flag({
+      help: "Try legal mining tool combinations including the Disembodied Hand. Experimental.",
+      setting: "",
+    }),
+    stats: Args.flag({
+      help: "Show logged diamond vein yields by gear and distance, without contacting the map.",
+      setting: "",
+    }),
+    diamondvalue: Args.number({
+      help: "Optional Meat per diamond for the demon vs vein comparison.",
+      setting: "",
     }),
     diamonds: Args.flag({
       help: "Try affordable neutral Sober Demons first, then ordinary neutral Gem Veins with your mattock.",
@@ -260,7 +271,7 @@ function burnExcessMp(combat: boolean) {
 }
 
 function printStop(map: HellLabyrinth, room: MapRoom, cache: Requirements, label: string) {
-  let line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room);
+  let line = label + " (" + map.getPos(room) + ") " + map.getPoiName(room) + " [" + ELEMENTS[room[1] & 7] + "]";
   if (isPile(map, room)) {
     const level = requirement(cache, pileKey(map, room));
     line += level < 0 ? " | requirement unknown" :
@@ -437,10 +448,19 @@ class HellLabyrinth {
 
     // Furthest out first, so that we try the highest rewards first, before getting the lower
     rooms.sort((a, b) => {
-      return this.getX(b) + this.getY(b) - (this.getX(a) + this.getY(a));
+      return this.distanceSquared(b) - this.distanceSquared(a);
     });
 
     return rooms;
+  }
+
+  distanceSquared(room: MapRoom) {
+    return this.getX(room) ** 2 + this.getY(room) ** 2;
+  }
+
+  isDiamondVein(room: MapRoom) {
+    return Number(room[3]) === 3 && Number.isInteger(room[1]) &&
+      ELEMENTS[room[1] & 7] === "physical" && !this.isLocked(room) && !this.isUsed(room);
   }
 
   getX(room: MapRoom): number {
@@ -684,8 +704,8 @@ class HellLabyrinth {
     return myTurncount() >= this.stopAtTurn || myAdventures() <= this.keepAdvs;
   }
 
-  shouldFeedDemon(page: string, room: MapRoom): boolean {
-    if (args.demonprice <= 0) return false;
+  shouldFeedDemon(page: string, room: MapRoom, cap = args.demonprice): boolean {
+    if (cap <= 0) return false;
     const match = page.match(/descitem\((\d+)\)/);
 
     if (!args.diamonds && sessionStorage.getItem("checkedMall") !== "true") {
@@ -709,9 +729,9 @@ class HellLabyrinth {
       return false;
     }
     const price = args.diamonds ? mallPrice(item) : historicalPrice(item);
-    if (!(price > 0 && price <= args.demonprice)) {
+    if (!(price > 0 && price <= cap)) {
       print(
-        `Demon wants ${item} (price ${price}, cap ${args.demonprice}). Skipping`,
+        `Demon wants ${item} (price ${price}, cap ${cap}). Skipping`,
         "gray",
       );
 
@@ -720,7 +740,7 @@ class HellLabyrinth {
 
     if (itemAmount(item) === 0) {
       if (args.demonbuy) {
-        const result = buy(item, 1, args.demonprice);
+        const result = buy(item, 1, cap);
 
         if (result && itemAmount(item) > 0) {
           print(`Demon wanted ${item} which you now have...`, "gray");
@@ -737,6 +757,9 @@ class HellLabyrinth {
   }
 
   visitPoi(room: MapRoom) {
+    if ([3, 13].includes(Number(room[3])) || /\bvein\b/i.test(this.getPoiName(room))) {
+      throw new Error("Veins require the dedicated diamond route.");
+    }
     const page = visitUrl(
       `crimbo26.php?action=poi&pos=${this.getPos(room)}`,
       false,
@@ -833,6 +856,16 @@ class HellLabyrinth {
       return;
     }
 
+    // Generic choice 1 must never bypass the diamond checks.
+    if (wanted.some((name) => /\bvein\b/i.test(name))) {
+      if (args.minres !== undefined || args.maxres) throw new Error("Resistance filters apply only to gem piles.");
+      if (wanted.length !== 1 || !/^(?:a )?gem vein$/i.test(wanted[0])) {
+        throw new Error("Use diamonds alone for neutral ordinary veins. Giant and mixed vein targets are disabled.");
+      }
+      this.diamondVeins(false);
+      return;
+    }
+
     const cache = readRequirements();
     let lastBurnCheck = -1;
     for (const room of orderedTargets(this, wanted, cache)) {
@@ -855,25 +888,39 @@ class HellLabyrinth {
     }
   }
 
-  diamondVeins() {
+  diamondVeins(includeDemons = true) {
+    if (args.turns !== undefined && !Number.isSafeInteger(args.turns)) throw new Error("Use whole-number turns.");
     const neutral = this.getRooms().filter((room) =>
       ELEMENTS[room[1] & 7] === "physical" && !this.isLocked(room) && !this.isUsed(room)
     );
     // Prototype 3 is an ordinary vein. Giant veins (13) have a separate daily limit.
-    const veins = neutral.filter((room) => Number(room[3]) === 3);
-    const demons = args.demonprice > 0 ? neutral.filter((room) => Number(room[3]) === 5) : [];
+    const veins = neutral.filter((room) => this.isDiamondVein(room));
+    const log = readVeins();
+    const plan = chooseGear(!!args.stack, log);
+    const rate = plan ? estimate(log, plan) : 4.5;
+    let cap = includeDemons ? args.demonprice : 0;
+    if (plan && veins.length) {
+      if (rate >= 5) cap = 0;
+      else if (args.diamondvalue !== undefined) {
+        cap = Math.min(cap, Math.ceil((5 - rate) * args.diamondvalue) - 1);
+      }
+    }
+    const demons = cap > 0 ? neutral.filter((room) => Number(room[3]) === 5) : [];
     const budget = Math.max(0, Math.min(myAdventures() - this.keepAdvs, this.stopAtTurn - myTurncount()));
     const trades = Math.min(demons.length, budget);
     const fallback = Math.min(veins.length, budget);
-    const best = trades * 5 + Math.min(veins.length, budget - trades) * 4.5;
+    const best = trades * 5 + Math.min(veins.length, budget - trades) * rate;
     print(veins.length + " available neutral Gem Veins. Shared neutral Sober Demon candidates: " +
       demons.length + ". Giant veins excluded.", "blue");
+    print(plan ? "Vein gear: " + describe(plan) + " (~" + rate.toFixed(2) + " diamonds/turn)" :
+      "No eligible mining gear. Vein estimates assume a mattock.");
+    if (includeDemons && cap === 0) print("Skipping Sober Demons for this route.");
     if (demons.length) {
-      print("First try drinks up to " + args.demonprice + " Meat (" +
+      print("First try drinks up to " + cap + " Meat (" +
         (args.demonbuy ? "purchases enabled" : "inventory only") + "). Shared trades may disappear.");
     }
     if (!args.visit) {
-      print("Veins alone: ~" + fallback * 4.5 + " diamonds in " + fallback + " turns.");
+      print("Veins alone: ~" + fallback * rate + " diamonds in " + fallback + " turns.");
       if (trades) print("With " + trades + " successful trades: ~" + best + " diamonds in " +
         Math.min(budget, veins.length + trades) + " turns.");
       if (args.list) {
@@ -886,12 +933,7 @@ class HellLabyrinth {
     if (!trades && !fallback) return;
     if (handlingChoice() || currentRound() > 0) throw new Error("Finish your current encounter first.");
 
-    const mattock = Item.get("7-Foot Dwarven mattock");
     const diamond = Item.get("Hell diamond");
-    const weapon = Slot.get("weapon");
-    const offhand = Slot.get("off-hand");
-    const oldWeapon = equippedItem(weapon);
-    const oldOffhand = equippedItem(offhand);
     const start = myTurncount();
     const initial = itemAmount(diamond);
     let lastBurn = -1;
@@ -910,7 +952,7 @@ class HellLabyrinth {
         try {
           const page = visitUrl(url, false);
           const offer = handlingChoice() ? availableChoiceOptions()[1] : "";
-          if (offer && !/leave|walk away/i.test(offer) && this.shouldFeedDemon(page, room)) {
+          if (offer && !/leave|walk away/i.test(offer) && this.shouldFeedDemon(page, room, cap)) {
             // A mall request may have left the shared encounter. Recheck the request.
             const current = handlingChoice() ? page : visitUrl(url, false);
             const option = handlingChoice() ? availableChoiceOptions()[1] : "";
@@ -930,43 +972,43 @@ class HellLabyrinth {
         if (spent === 1) completed++;
       }
       if (!veins.length || this.reachedTurnLimit() || myAdventures() <= 0) return;
-      if (oldWeapon !== mattock && !itemAmount(mattock)) {
-        throw new Error("Put the 7-Foot Dwarven mattock in inventory or equip it first.");
-      }
-      if (oldWeapon !== mattock && !equip(weapon, mattock)) {
-        throw new Error("Could not equip the 7-Foot Dwarven mattock.");
-      }
-      for (const room of veins) {
-        if (this.reachedTurnLimit() || myAdventures() <= 0) break;
-        if (lastBurn !== myTurncount()) burnExcessMp(false);
-        if (equippedItem(weapon) !== mattock) throw new Error("Mattock is no longer equipped.");
-        if (args.list) printStop(this, room, {}, "Visiting");
-        const before = myTurncount();
-        const pos = this.getPos(room);
-        try {
-          visitUrl("crimbo26.php?action=poi&pos=" + pos, false);
-          const option = handlingChoice() ? availableChoiceOptions()[1] : "";
-          if (!option || /pick[ -]?axe|crimbonium|leave|walk away/i.test(option)) {
-            print("No ordinary collection option at " + pos + ". Stopping. Options: " +
-              JSON.stringify(handlingChoice() ? availableChoiceOptions() : {}), "red");
-            break;
+      if (!plan) throw new Error("No eligible tool in inventory. Equip a 7-Foot Dwarven mattock or try stack.");
+      withGear(plan, () => {
+        for (const room of veins) {
+          if (this.reachedTurnLimit() || myAdventures() <= 0) break;
+          if (lastBurn !== myTurncount()) burnExcessMp(false);
+          const pos = this.getPos(room);
+          const validate = () => {
+            const current = this.rooms.get(room[0]);
+            if (!current || !this.isDiamondVein(current) || this.getPoiName(current) !== this.getPoiName(room)) {
+              throw new Error("Ineligible diamond vein at " + pos);
+            }
+            verifyGear(plan);
+          };
+          validate();
+          if (args.list) printStop(this, room, {}, "Visiting");
+          try {
+            const page = visitUrl("crimbo26.php?action=poi&pos=" + pos, false);
+            const options = handlingChoice() ? availableChoiceOptions() : {};
+            const choices = Object.entries(options).filter(([, label]) =>
+              /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) &&
+              !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label))
+            );
+            if (choices.length !== 1 || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page)) {
+              print("No clear ordinary collection option at " + pos + ". Stopping. Options: " +
+                JSON.stringify(options), "red");
+              break;
+            }
+            validate();
+            recordVein(log, this.getX(room), this.getY(room), () => runChoice(Number(choices[0][0])));
+          } finally {
+            visitUrl("crimbo26.php?action=leave", false);
           }
-          runChoice(1);
-        } finally {
-          visitUrl("crimbo26.php?action=leave", false);
+          if (handlingChoice() || currentRound() > 0) throw new Error("Unexpected encounter at " + pos);
         }
-        if (handlingChoice() || currentRound() > 0 || myTurncount() !== before + 1) {
-          print("Unexpected encounter or turn cost at " + pos + ". Stopping.", "red");
-          break;
-        }
-      }
+      });
     } finally {
-      if (equippedItem(weapon) !== oldWeapon && !equip(weapon, oldWeapon)) {
-        print("Could not restore " + oldWeapon + ".", "red");
-      }
-      if (equippedItem(offhand) !== oldOffhand && !equip(offhand, oldOffhand)) {
-        print("Could not restore " + oldOffhand + ".", "red");
-      }
+      reportVeins(log);
       if (demons.length) print("Neutral Sober Demon turns: " + completed);
       print("Hell diamonds gained: " + (itemAmount(diamond) - initial) +
         ". Turns spent: " + (myTurncount() - start) + ".", "blue");
@@ -1014,6 +1056,17 @@ export function main(argString: string = "") {
     return;
   }
 
+  if (args.stats) {
+    if (!args.diamonds || args.visit) throw new Error("Use crimbohell diamonds stats without visit.");
+    readVeins(true);
+    return;
+  }
+  if (!args.diamonds && (args.stack || args.diamondvalue !== undefined)) {
+    throw new Error("stack and diamondvalue require diamonds.");
+  }
+  if (args.diamondvalue !== undefined && !(Number.isFinite(args.diamondvalue) && args.diamondvalue > 0)) {
+    throw new Error("diamondvalue must be positive.");
+  }
   const labyrinth = new HellLabyrinth();
 
   labyrinth.loadRooms();
@@ -1031,7 +1084,7 @@ export function main(argString: string = "") {
   if (args.diamonds) {
     if (args.farm || args.scan || args.zone || args.dump || args.minres !== undefined || args.maxres ||
         (args.turns !== undefined && !Number.isInteger(args.turns))) {
-      throw new Error("Use diamonds with list, visit, noburn, demonprice, demonbuy and whole-number turns only.");
+      throw new Error("Use diamonds with list, visit, noburn, stack, demonprice, demonbuy, diamondvalue or whole-number turns.");
     }
     if (!Number.isSafeInteger(args.demonprice) || args.demonprice < 0) {
       throw new Error("Use a nonnegative whole Meat value for demonprice.");

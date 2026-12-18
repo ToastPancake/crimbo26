@@ -1,0 +1,90 @@
+// Run with node test/veins.cjs [path to a built crimbohell.js].
+const vm = require("node:vm");
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const script = new vm.Script(fs.readFileSync(process.argv[2] || "built/scripts/crimbohell.js", "utf8"));
+const base = "7-Foot Dwarven mattock", war = "dwarvish war mattock";
+const hand = "Disembodied Hand", file = "crimbo26_vein_results.tsv";
+const id = x => 666 * 1333 + 666 + x;
+const vein = (x, element = 1) => [id(x), element, 0, 3, "A Gem Vein", 0, ""];
+const rooms = [vein(-20), vein(4), vein(2), vein(30), ...[2,3,4,5,6].map(e => vein(e+50,e)),
+  [id(70),1,0,13,"A Giant Vein of Gems",0,""],[id(71),1,0,5,"A Sober Demon",0,""],
+  [id(72),2,0,5,"A Sober Demon",0,""], [id(73),1,0,3,"A Gem Vein",9,""]];
+let count = 0, visits = [], messages = [], choice = false, fam = "Mosquito", variant = "normal";
+let dual = true, ownHand = true, calls = 0, files = {};
+const inv = {[base]:1, [war]:3}, initial = {weapon:"sword", "off-hand":"shield", hat:"hat", pants:"pants"};
+const slots = {...initial}, held = {Mosquito:"collar", [hand]:"dagger"};
+const get = k => k;
+const mafia = {
+  Item: {get}, Slot: {get}, Skill: {get}, Familiar: {get},
+  haveSkill:()=>dual, haveFamiliar:()=>ownHand, canEquip:()=>true,
+  weaponHands:i=>i===war?1:2, myFamiliar:()=>fam, familiarEquippedEquipment:f=>held[f],
+  useFamiliar:f=>{fam=f;return true;},
+  equippedItem:s=>s==="familiar"?held[fam]:slots[s],
+  equip:(s,i)=>{
+    const bag=s==="familiar"?held:slots, k=s==="familiar"?fam:s, old=bag[k];
+    if(i!=="none"){assert(inv[i]>0, "Unavailable item "+i);inv[i]--;}
+    if(old!=="none")inv[old]=(inv[old]||0)+1;
+    bag[k]=i;
+    return true;
+  },
+  itemAmount:i=>inv[i]||0, getProperty:()=>"", myTurncount:()=>count, myAdventures:()=>500-count,
+  fileToBuffer:f=>files[f]||"", bufferToFile:()=>true,
+  appendBufferToFile:(s,f)=>{if(f===file)files[f]=(files[f]||"")+s;return true;},
+  extractItems:()=>({"other drop":1}), print:s=>messages.push(s), printHtml:s=>messages.push(s),
+  abort:s=>{throw Error(s);}, handlingChoice:()=>choice,currentRound:()=>0,
+  availableChoiceOptions:()=>({1:"Leave",2:variant==="pickaxe"?"Use a pickaxe":"Mine the Vein (1 Adventure)"}),
+  visitUrl:u=>{
+    calls++;
+    if(u.includes("action=updates"))return JSON.stringify({rooms,spent:[id(30)],towersused:[],towers:{9:[0,0]},seq:1,protos:{},more:false});
+    if(u.includes("action=leave")){choice=false;return "";}
+    assert(u.includes("action=poi"));
+    visits.push(u.split("pos=")[1]);
+    choice=true;
+    return variant==="wrongPage"?"Hell ruby":"A Gem Vein";
+  },
+  runChoice:n=>{
+    assert.equal(n,2);
+    if(variant==="throw")throw Error("simulated failure");
+    if(variant==="triple"){assert.equal(fam,hand);assert.deepEqual([slots.weapon,slots["off-hand"],held[hand]],[war,war,war]);}
+    if(variant==="pair"){assert.equal(slots.weapon,base);assert.equal(held[hand],war);}
+    const drop=variant==="wrongDrop"?"Hell ruby":"Hell diamond";
+    inv[drop]=(inv[drop]||0)+6;
+    count++; choice=false;return "result";
+  },
+};
+function run(command){
+  visits=[];messages=[];calls=0;
+  const exports={},ctx={exports,module:{exports},require:()=>new Proxy(mafia,{get:(o,k)=>o[k]??new Proxy(function(){return "";},{get:()=>()=>({})})})};
+  script.runInNewContext(ctx);
+  try {ctx.module.exports.main(command);}
+  finally {
+    assert.deepEqual(slots,initial);
+    assert.equal(fam,"Mosquito");
+    assert.deepEqual(held,{Mosquito:"collar",[hand]:"dagger"});
+  }
+}
+run("diamonds stack list turns=1");
+assert.equal(count,0);assert.deepEqual(visits,[]);assert(!files[file]);
+variant="triple";
+run("diamonds stack visit noburn demonprice=0 turns=2");
+assert.deepEqual(visits,["-20,0","4,0"]);assert.equal(count,2);
+assert(files[file].includes("other drop"));
+run("diamonds stats");assert.equal(calls,0);assert(messages.some(m=>m.includes("6.00 per turn")));
+dual=false;variant="pair";run("diamonds stack visit noburn demonprice=0 turns=1");
+variant="normal";ownHand=false;
+run('targetpoi="A Gem Vein" visit noburn');assert.deepEqual(visits,["-20,0","4,0","2,0"]);
+assert.throws(()=>run('targetpoi="A Giant Vein of Gems" visit'),/Giant/);
+ownHand=true;dual=true;
+const command="diamonds stack visit noburn demonprice=0";
+const prior=count;
+for(variant of ["pickaxe","wrongPage"]){run(command);assert.equal(count,prior);}
+variant="throw";assert.throws(()=>run(command),/simulated failure/);
+variant="wrongDrop";assert.throws(()=>run(command),/elemental/);assert.equal(visits.length,1);
+assert(files[file].includes("elemental"));
+variant="triple";
+const sample=files[file].split("\n")[1];
+files[file]+= (sample+"\n").repeat(28);
+run("diamonds stack visit noburn turns=1");assert.deepEqual(visits,["-20,0"]);
+assert(messages.some(m=>m.includes("Skipping Sober Demons")));
+console.log("Vein checks passed");
