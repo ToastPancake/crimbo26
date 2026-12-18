@@ -14,6 +14,7 @@ import {
   handlingChoice,
   historicalPrice,
   itemAmount,
+  maximize,
   mpCost,
   myAdventures,
   myHp,
@@ -543,9 +544,14 @@ class HellLabyrinth {
 
     if (resist() < needed) {
       // -tie to prevent it taking longer than it should
-      maximizeCached([
-        `${element} Resistance, +switch left-hand man, +switch Exotic Parrot, +switch Cooler Yeti, +switch Mu, +switch Gross Prophet, -tie`,
-      ]);
+      const resistMaximize = `${element} Resistance, +switch left-hand man, +switch Exotic Parrot, +switch Cooler Yeti, +switch Mu, +switch Gross Prophet, -tie`;
+
+      maximizeCached([resistMaximize]);
+
+      if (resist() < needed) {
+        // Cache isn't always correct
+        maximize(resistMaximize, false);
+      }
     }
 
     // We skip the fam weight buffs for now
@@ -654,61 +660,23 @@ class HellLabyrinth {
           ELEMENTS[room[1] & 7] ===
             (args.element === "none" ? "" : args.element)),
     );
-    // Highest resist each element's piles need
-    const highest: Map<string, number> = new Map();
-
-    for (const room of rooms) {
-      if (room[3] === 7) {
-        const element = ELEMENTS[room[1] & 7];
-
-        highest.set(
-          element,
-          Math.max(highest.get(element) ?? 0, this.getMinResist(room)),
-        );
-      }
+    const allResMaximize =
+      "all res, +switch left-hand man, +switch Exotic Parrot, +switch Cooler Yeti, +switch Mu, +switch Gross Prophet, -tie";
+    // Resist each element has in the all res outfit
+    const allRes: Map<string, number> = new Map();
+    // Only maximize if needed
+    if (rooms.some((room) => room[3] === 7)) {
+      maximizeCached([allResMaximize]);
     }
-
-    // Resist each element reached when preparing for its highest pile
-    const reached: Map<string, number> = new Map();
-
-    for (const [element, needed] of highest) {
-      reached.set(element, this.prepareResistance(element, needed));
-    }
-
-    const toVisit: MapRoom[] = [];
-    const skipped: string[] = [];
-
-    for (const room of rooms) {
-      const element = ELEMENTS[room[1] & 7];
-      const resist = reached.get(element) ?? 0;
-
-      // If gem pile and not enough resist
-      if (room[3] === 7 && resist < this.getMinResist(room)) {
-        skipped.push(
-          `<font color="gray">Skipping ${this.getPoiName(room)} at ${this.getPos(room)}, needs at least <font color="${ELEMENT_COLORS[element]}">${this.getMinResist(room)} ${element} resistance</font>, you have ${resist}</font>`,
-        );
-
-        continue;
-      }
-
-      toVisit.push(room);
-    }
-
-    if (skipped.length > 10) {
-      // Deletes everything between the first 5 and last 5 and replaces with a string
-      skipped.splice(
-        5,
-        skipped.length - 10,
-        `<font color="gray">(${skipped.length - 10} piles skipped...)</font>`,
-      );
-    }
-
-    for (const line of skipped) {
-      printHtml(line);
-    }
+    // Populate the "all res" defaults
+    ELEMENTS.filter((s) => s).forEach((s) =>
+      allRes.set(s, numericModifier(`${s} Resistance`)),
+    );
+    // Resist each element reached with its own maximize
+    const elementRes: Map<string, number> = new Map();
 
     try {
-      for (const room of toVisit) {
+      for (const room of rooms) {
         if (myAdventures() <= 0) {
           print(`Not continuing, you're out of adventures.`, "red");
           return;
@@ -719,11 +687,61 @@ class HellLabyrinth {
           return;
         }
 
-        if (room[3] === 7) {
-          this.prepareResistance(
-            ELEMENTS[room[1] & 7],
-            this.getMinResist(room),
-          );
+        const element = ELEMENTS[room[1] & 7];
+        const needed = this.getMinResist(room);
+
+        if (
+          room[3] === 7 &&
+          numericModifier(`${element} Resistance`) < needed
+        ) {
+          if ((allRes.get(element) ?? 0) >= needed) {
+            maximizeCached([allResMaximize]);
+
+            if (
+              numericModifier(`${element} Resistance`) <
+              (allRes.get(element) ?? 0)
+            ) {
+              maximize(allResMaximize, false);
+            }
+
+            // Update the 'all res' maximize
+            ELEMENTS.filter((s) => s).forEach((s) =>
+              allRes.set(s, numericModifier(`${s} Resistance`)),
+            );
+          }
+
+          // If we fail the test, but we can theoratically make it if we specialize
+          if (
+            numericModifier(`${element} Resistance`) < needed &&
+            (elementRes.get(element) ?? Infinity) >= needed
+          ) {
+            const reached = this.prepareResistance(element, needed);
+
+            // Include possible buffable buffs
+            elementRes.set(
+              element,
+              $effects`Elemental Saucesphere, Astral Shell, Scariersauce, Scarysauce`
+                .filter((effect) => !have(effect) && have(toSkill(effect)))
+                .reduce(
+                  (total, effect) =>
+                    total +
+                    Math.max(
+                      0,
+                      numericModifier(effect, `${element} Resistance`),
+                    ),
+                  reached,
+                ),
+            );
+          }
+
+          // If we still failing
+          if (numericModifier(`${element} Resistance`) < needed) {
+            printHtml(
+              `<font color="gray">Skipping ${this.getPoiName(room)} at ${this.getPos(room)}, needs at least <font color="${ELEMENT_COLORS[element]}">${needed} ${element} resistance</font>, you have ${numericModifier(`${element} Resistance`)}</font>`,
+            );
+
+            continue;
+          }
         }
 
         this.visitPoi(room);
