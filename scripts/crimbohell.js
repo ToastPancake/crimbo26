@@ -4707,6 +4707,7 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
       if (!veins.length || this.reachedTurnLimit() || (0, import_kolmafia7.myAdventures)() <= 0) return;
       if (!plan) throw new Error("No eligible tool in inventory. Equip a 7-Foot Dwarven mattock or try stack.");
       withGear(plan, () => {
+        var consecutiveEmpty = 0;
         var _iterator9 = _createForOfIteratorHelper6(
           veins
         ), _step9;
@@ -4714,7 +4715,10 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
           var _loop3 = function _loop32() {
             var room2 = _step9.value;
             if (_this.reachedTurnLimit() || (0, import_kolmafia7.myAdventures)() <= 0) return 0;
-            if (lastBurn !== (0, import_kolmafia7.myTurncount)()) burnExcessMp(false);
+            if (lastBurn !== (0, import_kolmafia7.myTurncount)()) {
+              lastBurn = (0, import_kolmafia7.myTurncount)();
+              burnExcessMp(false);
+            }
             var pos2 = _this.getPos(room2);
             var validate = () => {
               var current2 = _this.rooms.get(room2[0]);
@@ -4723,31 +4727,63 @@ var HellLabyrinth = /* @__PURE__ */ (function() {
               }
               verifyGear(plan);
             };
-            validate();
-            if (args.list) printStop(_this, room2, {}, "Visiting");
-            try {
-              var page2 = (0, import_kolmafia7.visitUrl)("crimbo26.php?action=poi&pos=" + pos2, false);
-              var options = (0, import_kolmafia7.handlingChoice)() ? (0, import_kolmafia7.availableChoiceOptions)() : {};
-              var choices = Object.entries(options).filter(
-                (_ref) => {
-                  var _ref2 = _slicedToArray4(_ref, 2), label = _ref2[1];
-                  return /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) && !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label));
+            var turn = (0, import_kolmafia7.myTurncount)();
+            var adventures = (0, import_kolmafia7.myAdventures)();
+            var submitted = false;
+            var _loop4 = function _loop42() {
+              validate();
+              if (args.list) printStop(_this, room2, {}, attempt ? "Retrying" : "Visiting");
+              try {
+                var page2 = (0, import_kolmafia7.visitUrl)("crimbo26.php?action=poi&pos=" + pos2, false);
+                var options = (0, import_kolmafia7.handlingChoice)() ? (0, import_kolmafia7.availableChoiceOptions)() : {};
+                if ((0, import_kolmafia7.myTurncount)() !== turn || (0, import_kolmafia7.myAdventures)() !== adventures) {
+                  throw new Error("Unexpected vein opening cost at " + pos2);
                 }
-              );
-              if (choices.length !== 1 || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page2)) {
-                (0, import_kolmafia7.print)("No clear ordinary collection option at " + pos2 + ". Stopping. Options: " + JSON.stringify(options), "red");
+                var choices = Object.entries(options).filter(
+                  (_ref) => {
+                    var _ref2 = _slicedToArray4(_ref, 2), label = _ref2[1];
+                    return /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) && !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label));
+                  }
+                );
+                if (Object.keys(options).length > 0 && choices.length !== 1 || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page2)) {
+                  (0, import_kolmafia7.print)("No clear ordinary collection option at " + pos2 + ". Stopping. Options: " + JSON.stringify(options), "red");
+                  return { v: { v: void 0 } };
+                }
+                if (!choices.length) return 0;
+                validate();
+                recordVein(log, _this.getX(room2), _this.getY(room2), () => {
+                  submitted = true;
+                  return (0, import_kolmafia7.runChoice)(Number(choices[0][0]));
+                });
+                return 1;
+              } finally {
+                (0, import_kolmafia7.visitUrl)("crimbo26.php?action=leave", false);
+                if (!submitted && ((0, import_kolmafia7.myTurncount)() !== turn || (0, import_kolmafia7.myAdventures)() !== adventures)) {
+                  throw new Error("Unexpected vein opening or exit cost at " + pos2);
+                }
+                if ((0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0) throw new Error("Unexpected encounter at " + pos2);
+              }
+            }, _ret3;
+            for (var attempt = 0; attempt < 2; attempt++) {
+              _ret3 = _loop4();
+              if (_ret3 === 0) continue;
+              if (_ret3 === 1) break;
+              if (_ret3) return _ret3.v;
+            }
+            if (submitted) {
+              consecutiveEmpty = 0;
+            } else {
+              (0, import_kolmafia7.print)("Skipping " + pos2 + " after two empty choice lists.", "gray");
+              if (++consecutiveEmpty >= 10) {
+                (0, import_kolmafia7.print)("10 consecutive unavailable veins. Stopping to avoid repeated requests.", "red");
                 return 0;
               }
-              validate();
-              recordVein(log, _this.getX(room2), _this.getY(room2), () => (0, import_kolmafia7.runChoice)(Number(choices[0][0])));
-            } finally {
-              (0, import_kolmafia7.visitUrl)("crimbo26.php?action=leave", false);
             }
-            if ((0, import_kolmafia7.handlingChoice)() || (0, import_kolmafia7.currentRound)() > 0) throw new Error("Unexpected encounter at " + pos2);
           }, _ret2;
           for (_iterator9.s(); !(_step9 = _iterator9.n()).done; ) {
             _ret2 = _loop3();
             if (_ret2 === 0) break;
+            if (_ret2) return _ret2.v;
           }
         } catch (err) {
           _iterator9.e(err);
