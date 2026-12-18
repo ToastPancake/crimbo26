@@ -94,9 +94,13 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
     if (!veins.length || reachedTurnLimit() || myAdventures() <= 0) return;
     if (!plan) throw new Error("No eligible tool in inventory. Equip a 7-Foot Dwarven mattock or try stack.");
     withGear(plan, () => {
+      let consecutiveEmpty = 0;
       for (const room of veins) {
         if (reachedTurnLimit() || myAdventures() <= 0) break;
-        if (lastBurn !== myTurncount()) burnExcessMp(false);
+        if (lastBurn !== myTurncount()) {
+          lastBurn = myTurncount();
+          burnExcessMp(false);
+        }
         const pos = room.pos;
         const validate = () => {
           const current = map.rooms.get(room.id);
@@ -105,26 +109,52 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
           }
           verifyGear(plan);
         };
-        validate();
-        if (args.list) printStop(map, room, {}, "Visiting");
-        try {
-          const page = visitUrl("crimbo26.php?action=poi&pos=" + pos, false);
-          const options = handlingChoice() ? availableChoiceOptions() : {};
-          const choices = Object.entries(options).filter(([, label]) =>
-            /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) &&
-            !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label))
-          );
-          if (choices.length !== 1 || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page)) {
-            print("No clear ordinary collection option at " + pos + ". Stopping. Options: " +
-              JSON.stringify(options), "red");
+        const turn = myTurncount();
+        const adventures = myAdventures();
+        // A missing choice may be temporary. Never retry a submitted choice.
+        let submitted = false;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          validate();
+          if (args.list) printStop(map, room, {}, attempt ? "Retrying" : "Visiting");
+          try {
+            const page = visitUrl("crimbo26.php?action=poi&pos=" + pos, false);
+            const options = handlingChoice() ? availableChoiceOptions() : {};
+            if (myTurncount() !== turn || myAdventures() !== adventures) {
+              throw new Error("Unexpected vein opening cost at " + pos);
+            }
+            const choices = Object.entries(options).filter(([, label]) =>
+              /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) &&
+              !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label))
+            );
+            if ((Object.keys(options).length > 0 && choices.length !== 1) || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page)) {
+              print("No clear ordinary collection option at " + pos + ". Stopping. Options: " +
+                JSON.stringify(options), "red");
+              return;
+            }
+            if (!choices.length) continue;
+            validate();
+            recordVein(log, room.x, room.y, () => {
+              submitted = true;
+              return runChoice(Number(choices[0][0]));
+            });
+            break;
+          } finally {
+            visitUrl("crimbo26.php?action=leave", false);
+            if (!submitted && (myTurncount() !== turn || myAdventures() !== adventures)) {
+              throw new Error("Unexpected vein opening or exit cost at " + pos);
+            }
+            if (handlingChoice() || currentRound() > 0) throw new Error("Unexpected encounter at " + pos);
+          }
+        }
+        if (submitted) {
+          consecutiveEmpty = 0;
+        } else {
+          print("Skipping " + pos + " after two empty choice lists.", "gray");
+          if (++consecutiveEmpty >= 10) {
+            print("10 consecutive unavailable veins. Stopping to avoid repeated requests.", "red");
             break;
           }
-          validate();
-          recordVein(log, room.x, room.y, () => runChoice(Number(choices[0][0])));
-        } finally {
-          visitUrl("crimbo26.php?action=leave", false);
         }
-        if (handlingChoice() || currentRound() > 0) throw new Error("Unexpected encounter at " + pos);
       }
     });
   } finally {

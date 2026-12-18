@@ -33,13 +33,15 @@ const mafia = {
   appendBufferToFile:(s,f)=>{if(f===file)files[f]=(files[f]||"")+s;return true;},
   extractItems:()=>({"other drop":1}), print:s=>messages.push(s), printHtml:s=>messages.push(s),
   abort:s=>{throw Error(s);}, handlingChoice:()=>choice,currentRound:()=>0,
-  availableChoiceOptions:()=>({1:"Leave",2:variant==="pickaxe"?"Use a pickaxe":"Mine the Vein (1 Adventure)"}),
+  availableChoiceOptions:()=>variant==="emptyOptions" && visits.length<=2 ? {} : ({1:"Leave",2:variant==="pickaxe"?"Use a pickaxe":"Mine the Vein (1 Adventure)"}),
   visitUrl:u=>{
     calls++;
     if(u.includes("action=updates"))return JSON.stringify({rooms,spent:[id(30)],towersused:[],towers:{9:[0,0]},seq:1,protos:{},more:false});
     if(u.includes("action=leave")){choice=false;return "";}
     assert(u.includes("action=poi"));
     visits.push(u.split("pos=")[1]);
+    if (variant==="spentOnOpen") { count++; return ""; }
+    if (variant==="missing" || (variant==="transient" && visits.length===1)) return "";
     choice=true;
     return variant==="wrongPage"?"Hell ruby":"A Gem Vein";
   },
@@ -77,8 +79,28 @@ run('targetpoi="A Gem Vein" visit noburn');assert.deepEqual(visits,["-20,0","4,0
 assert.throws(()=>run('targetpoi="A Giant Vein of Gems" visit'),/Giant/);
 ownHand=true;dual=true;
 const command="diamonds stack visit noburn demonprice=0";
+let before=count;
+variant="transient";
+run(command+" turns=1");
+assert.deepEqual(visits,["-20,0","-20,0"]);
+assert.equal(count,before+1);
+variant="emptyOptions";
+run(command+" turns=1");
+assert.deepEqual(visits,["-20,0","-20,0","4,0"]);
+assert.equal(count,before+2);
+assert(messages.some(m=>m.includes("Skipping") && m.includes("-20,0")));
+variant="missing";
+const extra=Array.from({length:12},(_,i)=>vein(-100-i));
+rooms.push(...extra);
+run(command);
+rooms.splice(-extra.length);
+assert.equal(visits.length,20);
+assert.equal(count,before+2);
+variant="spentOnOpen";
+assert.throws(()=>run(command),/Unexpected.*cost/);
+assert.equal(visits.length,1);
 const prior=count;
-for(variant of ["pickaxe","wrongPage"]){run(command);assert.equal(count,prior);}
+for(variant of ["pickaxe","wrongPage"]){run(command);assert.equal(count,prior);assert.equal(visits.length,1);}
 variant="throw";assert.throws(()=>run(command),/simulated failure/);
 variant="wrongDrop";assert.throws(()=>run(command),/elemental/);assert.equal(visits.length,1);
 assert(files[file].includes("elemental"));
