@@ -1,4 +1,6 @@
-Script for the Crimbo 26 Hell Labyrinth. By default it goes round the map and picks up every gem pile you haven't done yet. This is a res test, you need to maximize for res first.
+Script for the Crimbo 26 Hell Labyrinth. By default it goes round the map and picks up every gem pile you haven't done yet. This is a res test.
+
+Script will attempt to maximize and cast a few basic buffs if needed for the res tests.
 
 This script was formerly saved as `crimbo26.js` but is now renamed to `crimbohell.js` to prevent a relay script conflict.
 

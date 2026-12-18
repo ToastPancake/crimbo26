@@ -6,11 +6,15 @@ import {
   cliExecute,
   currentRound,
   descToItem,
+  equip,
+  equippedAmount,
+  equippedItem,
   fileToBuffer,
   getProperty,
   handlingChoice,
   historicalPrice,
   itemAmount,
+  mpCost,
   myAdventures,
   myHp,
   myMaxhp,
@@ -22,10 +26,20 @@ import {
   runChoice,
   sessionStorage,
   setProperty,
+  toSkill,
   useSkill,
   visitUrl,
 } from "kolmafia";
-import { $skill, Macro } from "libram";
+import {
+  $effect,
+  $effects,
+  $item,
+  $skill,
+  $slot,
+  have,
+  Macro,
+  maximizeCached,
+} from "libram";
 
 import { ELEMENT_COLORS, ELEMENTS, WORDS } from "./data";
 import { Args } from "./GrimArgs";
@@ -509,6 +523,52 @@ class HellLabyrinth {
     visitUrl("crimbo26.php?action=leave", false);
   }
 
+  /**
+   * Attempts to conversvatively maximize and buff to cap the res test
+   */
+  prepareResistance(element: string, needed: number): number {
+    const resist = () => numericModifier(`${element} Resistance`);
+
+    if (resist() < needed) {
+      // -tie to prevent it taking longer than it should
+      maximizeCached([
+        `${element} Resistance, +switch left-hand man, +switch Exotic Parrot, +switch Cooler Yeti, +switch Mu, +switch Gross Prophet, -tie`,
+      ]);
+    }
+
+    // We skip the fam weight buffs for now
+    for (const effect of $effects`Elemental Saucesphere, Astral Shell, Scariersauce, Scarysauce`) {
+      if (resist() >= needed) {
+        break;
+      }
+
+      if (
+        have(effect) ||
+        !have(toSkill(effect)) ||
+        numericModifier(effect, `${element} Resistance`) <= 0 ||
+        mpCost(toSkill(effect)) >= myMp()
+      ) {
+        continue;
+      }
+
+      if (effect === $effect`Scariersauce`) {
+        if (!have($item`velour viscometer`)) continue;
+
+        if (equippedAmount($item`velour viscometer`) === 0) {
+          const oldEquip = equippedItem($slot`acc1`);
+          equip($slot`acc1`, $item`velour viscometer`);
+          useSkill(toSkill(effect));
+          equip($slot`acc1`, oldEquip);
+          continue;
+        }
+      }
+
+      useSkill(toSkill(effect));
+    }
+
+    return resist();
+  }
+
   visitPois(targets: string[]) {
     // Load from pref
     for (const entry of getProperty(PILE_RESIST_PREF).split(",")) {
@@ -573,20 +633,39 @@ class HellLabyrinth {
       return;
     }
 
+    const rooms = this.getRooms().filter(
+      (room) =>
+        wanted.includes(this.getPoiName(room)) &&
+        !this.isUsed(room) &&
+        !this.isLocked(room),
+    );
+    // Highest resist each element's piles need
+    const highest: Map<string, number> = new Map();
+
+    for (const room of rooms) {
+      if (room[3] === 7) {
+        const element = ELEMENTS[room[1] & 7];
+
+        highest.set(
+          element,
+          Math.max(highest.get(element) ?? 0, this.getMinResist(room)),
+        );
+      }
+    }
+
+    // Resist each element reached when preparing for its highest pile
+    const reached: Map<string, number> = new Map();
+
+    for (const [element, needed] of highest) {
+      reached.set(element, this.prepareResistance(element, needed));
+    }
+
     const toVisit: MapRoom[] = [];
     const skipped: string[] = [];
 
-    for (const room of this.getRooms()) {
-      if (!wanted.includes(this.getPoiName(room))) {
-        continue;
-      }
-
-      if (this.isUsed(room) || this.isLocked(room)) {
-        continue;
-      }
-
+    for (const room of rooms) {
       const element = ELEMENTS[room[1] & 7];
-      const resist = numericModifier(`${element} Resistance`);
+      const resist = reached.get(element) ?? 0;
 
       // If gem pile and not enough resist
       if (room[3] === 7 && resist < this.getMinResist(room)) {
@@ -623,6 +702,13 @@ class HellLabyrinth {
         if (this.reachedTurnLimit()) {
           print(`Reached turn limit of ${args.turns}`, "blue");
           return;
+        }
+
+        if (room[3] === 7) {
+          this.prepareResistance(
+            ELEMENTS[room[1] & 7],
+            this.getMinResist(room),
+          );
         }
 
         this.visitPoi(room);
