@@ -6,6 +6,15 @@ This script was formerly saved as `crimbo26.js` but is now renamed to `crimbohel
 git checkout ToastPancake/crimbo26 release
 ```
 
+## Integration branch
+
+The release command above installs the stable build. To test this branch separately, run `npm ci` and `npm run build` and use the resulting `built/scripts/crimbohell.js` in a separate KoLmafia installation.
+
+- `crimbohell list maxres element=cold` filters by room element. The filter also works with scans and visits. Diamonds require physical rooms.
+- `crimbohell visit autores minres=10 turns=3` tries upstream's resistance maximizer. It may change familiars and equipment and cast resistance skills. It attempts to restore your familiar and outfit on exit. Buffs and MP costs persist. Without `autores`, prepare your resistances manually.
+- `crimbohell fetch list` supplements local data from https://crimbo26.lib.co.nz/piles.json if more than two matching requirements are missing. Shared values can affect selection and estimates for this run only. Local measurements take precedence. `nofetch` overrides `fetch`. Leave out `fetch` when scanning to measure every missing requirement locally.
+- Collection tries higher known requirements first, grouping ties by element and then distance. Visits save newly observed thresholds. Unknowns come last.
+
 ## Gem piles
 
 1. Lower your elemental resistances manually and run `crimbohell scan`. This inspects every unlocked, unused elemental pile regardless of target settings, leaves without choosing a reward and never changes equipment. It stops if it detects a turn or adventure count change or cannot leave.

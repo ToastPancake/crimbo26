@@ -3,7 +3,7 @@ name: Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, integration/upstream-crimbohell]
   pull_request:
     branches: [main]
 
@@ -25,6 +25,7 @@ jobs:
       - run: npm run build
       - run: node --check built/scripts/crimbohell.js
       - run: node test/veins.cjs
+      - run: node test/piles.cjs
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
