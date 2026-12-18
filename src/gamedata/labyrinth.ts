@@ -93,10 +93,7 @@ export class Labyrinth {
 
     const unknownPiles = [...this.rooms.values()].filter(
       (room) =>
-        room.poiType === PILE_OF_GEMS &&
-        !this.isUsed(room) &&
-        !this.isLocked(room) &&
-        !this.pileResist.has(room.pos),
+        this.isUnknownPile(room) && !this.isUsed(room) && !this.isLocked(room),
     );
 
     // Why make a request if there's <=2 piles unknown!
@@ -135,8 +132,15 @@ export class Labyrinth {
   // Furthest out first, for the highest rewards
   sortedRooms(): Room[] {
     return [...this.rooms.values()].sort(
-      (a, b) => this.minResist(b) - this.minResist(a),
+      (a, b) =>
+        // Unknown piles are prioritized as they're probably "larger"
+        Number(this.isUnknownPile(b)) - Number(this.isUnknownPile(a)) ||
+        this.minResist(b) - this.minResist(a),
     );
+  }
+
+  private isUnknownPile(room: Room): boolean {
+    return room.poiType === PILE_OF_GEMS && !this.pileResist.has(room.pos);
   }
 
   minResist(room: Room): number {
