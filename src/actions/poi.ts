@@ -13,7 +13,7 @@ import {
   isPile, parseRequirement, pileKey, readRequirements, remember, requirement, Requirements, withShared,
 } from "./piles";
 import { orderedTargets, printStop } from "./preview";
-import { ResistancePlanner } from "./resistance";
+import { resistance, ResistancePlanner } from "./resistance";
 
 export function visitPois(map: Labyrinth, targets: string[]) {
   const poiNames = [
@@ -94,7 +94,10 @@ export function visitPois(map: Labyrinth, targets: string[]) {
   const original = myFamiliar();
   if (planner && !cliExecute("checkpoint")) throw new Error("Could not save outfit.");
   try {
-    planner?.wearAllRes();
+    // Avoid replacing a working outfit when every known requirement is met.
+    if (planner && rooms.some(room => requirement(cache, pileKey(map, room)) > resistance(room.element))) {
+      planner.wearAllRes();
+    }
     let lastBurnCheck = -1;
     for (const room of rooms) {
       if (reachedTurnLimit()) break;

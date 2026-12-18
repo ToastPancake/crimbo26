@@ -38,9 +38,21 @@ preview('',58,3);preview('turns=1',24,1);
 run('farm=abc');assert.deepEqual(visits,[]);assert(logs.includes("Add visit to spend turns farming."));
 run('visit');assert.deepEqual(taken,[1,4,2,0,3]);run('visit minres=12');assert.deepEqual(taken,[1,4,2]);run('visit turns=2');assert.deepEqual(taken,[1,4]);run('visit targetpoi="Hot Gems" minres=10');assert.deepEqual(visits,[]);
 const commands = [];
+// Libram uses KoLmafia's array overload for plural template tags.
+obj.Slot = class Slot { static get(value) { return value; } };
+obj.Effect = class Effect {
+  static get(value) { return Array.isArray(value) ? value.map(() => new this()) : new this(); }
+};
+obj.haveEffect = () => 0;
+obj.maximize = () => { throw new Error("maximizer interrupted"); };
 obj.cliExecute = cmd => { commands.push(cmd); return true; };
 obj.numericModifier = () => 30;
 run("visit autores minres=12 turns=1 noburn");
 assert.deepEqual(taken, [1]);
+assert.deepEqual(commands, ["checkpoint", "outfit checkpoint"]);
+commands.length = 0;
+obj.numericModifier = () => 0;
+assert.throws(() => run("visit autores minres=12 turns=1 noburn"), /maximizer interrupted/);
+assert.deepEqual(taken, []);
 assert.deepEqual(commands, ["checkpoint", "outfit checkpoint"]);
 charge=true;assert.throws(()=>run('scan'),/count changed/);
