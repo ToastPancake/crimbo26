@@ -136,7 +136,9 @@ export class Labyrinth {
       (a, b) =>
         // Unknown piles are prioritized as they're probably "larger"
         Number(this.isUnknownPile(b)) - Number(this.isUnknownPile(a)) ||
-        this.minResist(b) - this.minResist(a),
+        this.minResist(b) - this.minResist(a) ||
+        // Groups elements together
+        a.element.localeCompare(b.element),
     );
   }
 
