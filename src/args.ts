@@ -40,6 +40,9 @@ export const args = Args.create(
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set",
     }),
+    nofetch: Args.flag({
+      help: "If using this flag, doesn't fetch cached pile resists from https://crimbo26.lib.co.nz/piles.json",
+    }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv",
     }),

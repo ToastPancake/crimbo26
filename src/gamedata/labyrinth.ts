@@ -7,6 +7,7 @@ import {
   visitUrl,
 } from "kolmafia";
 
+import { args } from "../args";
 import { NO_POI, PILE_OF_GEMS, RawRoom, Room } from "./room";
 
 const ROOMS_FILE = "crimbo26_rooms.txt";
@@ -97,7 +98,7 @@ export class Labyrinth {
     );
 
     // Why make a request if there's <=2 piles unknown!
-    if (unknownPiles.length > 2) {
+    if (!args.nofetch && unknownPiles.length > 2) {
       this.loadSharedPileResist();
     }
   }
