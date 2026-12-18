@@ -492,7 +492,7 @@ class HellLabyrinth {
     return true;
   }
 
-  visitPoi(room: MapRoom) {
+  visitPoi(room: MapRoom, attempt: number = 0): void {
     const page = visitUrl(
       `crimbo26.php?action=poi&pos=${this.getPos(room)}`,
       false,
@@ -509,6 +509,10 @@ class HellLabyrinth {
         reason = `The <font color="${ELEMENT_COLORS[ELEMENTS[room[1] & 7]]}">${name}</font> at ${this.getPos(room)} ${requires[1]}`;
       } else if (myAdventures() <= 0) {
         reason = `${name} has no choice at ${this.getPos(room)}, <font color="red">NOTE: You're out of adventures.</font>`;
+      } else if (attempt === 0) {
+        // No choice, visit it again, it was likely the player messing around
+        // We only do this once
+        return this.visitPoi(room, attempt + 1);
       }
 
       for (const [element, color] of Object.entries(ELEMENT_COLORS)) {
