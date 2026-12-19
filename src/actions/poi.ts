@@ -34,7 +34,7 @@ import {
 import { reachedTurnLimit, turnsLeft } from "../turns";
 import { resistance, ResistancePlanner } from "./resistance";
 
-const GEM_PICKS = $items`Dwarvern mattock, Merkin digpick, Dwarvish War Mattock`;
+const GEM_PICKS = $items`7-Foot Dwarven mattock, Merkin digpick, Dwarvish War Mattock`;
 
 export function visitPois(labyrinth: Labyrinth, targets: string[]) {
   labyrinth.loadPileResist();
