@@ -3,7 +3,7 @@ import { args } from "../args";
 
 // Direct Crimbo requests bypass the usual between-adventure mana check.
 // Manual "burn extra" skips the automatic trigger, so check it here.
-export function burnExcessMp(combat: boolean) {
+export function burnExcessMp() {
   if (!args.visit || args.noburn || handlingChoice() || currentRound() > 0) return;
   const threshold = parseFloat(getProperty("manaBurningThreshold"));
   const trigger = parseFloat(getProperty("manaBurningTrigger"));
@@ -12,8 +12,7 @@ export function burnExcessMp(combat: boolean) {
   if (!(threshold >= 0) || !(max > 0) || !(myMp() >= Math.floor(trigger * max))) return;
 
   const minimum = Math.floor(Math.max(threshold, recovery) * max) + 1;
-  const reserve = combat ? Math.max(101, minimum) : minimum;
-  if (!(myMp() > reserve)) return;
+  if (!(myMp() > minimum)) return;
 
   // BurnMpCommand calls recoverHP first. Suppress unrelated recovery, effect
   // removal and arbitrary fallback commands, but keep native buffs and summons.
@@ -32,7 +31,7 @@ export function burnExcessMp(combat: boolean) {
         setProperty(key, overrides[key]);
       }
     });
-    if (!cliExecute(reserve > minimum ? "burn -" + reserve : "burn extra")) {
+    if (!cliExecute("burn extra")) {
       throw new Error("KoLmafia mana burning failed. Stopping before the next visit.");
     }
   } finally {

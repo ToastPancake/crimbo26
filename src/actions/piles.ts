@@ -1,5 +1,5 @@
 import { bufferToFile, currentRound, fileToBuffer, handlingChoice, myAdventures, myTurncount, print, visitUrl } from "kolmafia";
-import { args, matchesElement } from "../args";
+import { args } from "../args";
 import { Labyrinth } from "../gamedata/labyrinth";
 import { Room } from "../gamedata/room";
 
@@ -11,8 +11,8 @@ export function pileKey(map: Labyrinth, room: Room) {
 }
 
 export function isPile(map: Labyrinth, room: Room) {
-  // Prototype 7 is a pile. Display names can include articles or markup.
-  return Number(room.poiType) === 7 || /\bpile of (hot|cold|spooky|stench|sleaze) gems\b/i.test(map.poiName(room));
+  // Only the elemental pile prototype is safe for the pile choice.
+  return room.poiType === 7 && /\bpile of (hot|cold|spooky|stench|sleaze) gems\b/i.test(map.poiName(room));
 }
 
 export function readRequirements(): Requirements {
@@ -37,7 +37,7 @@ export function parseRequirement(page: string, name: string) {
   return Number(match[1]);
 }
 
-export function scanPiles(map: Labyrinth) {
+export function scanPiles(map: Labyrinth, elements: Set<string>) {
   if (handlingChoice() || currentRound() > 0) {
     throw new Error("Finish your current choice or fight before scanning.");
   }
@@ -48,7 +48,7 @@ export function scanPiles(map: Labyrinth) {
   let cached = 0;
   let unknown = 0;
   const rooms = map.sortedRooms();
-  const piles = rooms.filter((room) => matchesElement(room.element) && isPile(map, room));
+  const piles = rooms.filter((room) => elements.has(room.element) && isPile(map, room));
   const unused = piles.filter((room) => !map.isUsed(room));
   const available = unused.filter((room) => !map.isLocked(room));
   const cache = withShared(map, local, available);

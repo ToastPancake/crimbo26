@@ -119,41 +119,4 @@ export class Labyrinth {
     return this.used.includes(room.id);
   }
 
-  findZones(search: string): Room[] {
-    search = search.toLowerCase();
-
-    const rooms = this.sortedRooms();
-    const posSearch = rooms.filter((room) => room.pos === search);
-
-    if (posSearch.length) {
-      return posSearch;
-    }
-
-    // Longer than initials
-    if (search.length > 3) {
-      return rooms.filter((room) =>
-        room.zoneName.toLowerCase().includes(search),
-      );
-    }
-
-    return rooms.filter((room) => {
-      const letters = room.code.split("");
-
-      for (const letter of search.split("")) {
-        if (letter === "*") {
-          continue;
-        }
-
-        const index = letters.indexOf(letter);
-
-        if (index < 0) {
-          return false;
-        }
-
-        letters.splice(index, 1);
-      }
-
-      return true;
-    });
-  }
 }

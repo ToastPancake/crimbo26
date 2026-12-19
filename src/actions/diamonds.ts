@@ -1,5 +1,5 @@
 import { availableChoiceOptions, currentRound, handlingChoice, Item, itemAmount, myAdventures, myTurncount, print, runChoice, visitUrl } from "kolmafia";
-import { args, matchesElement } from "../args";
+import { args } from "../args";
 import { Labyrinth } from "../gamedata/labyrinth";
 import { reachedTurnLimit, turnBudget } from "../turns";
 import { chooseGear, describe, estimate, readVeins, recordVein, reportVeins, verifyGear, withGear } from "../veins";
@@ -8,8 +8,7 @@ import { shouldFeedDemon } from "./demons";
 import { planDrinks } from "./drinks";
 import { printStop } from "./preview";
 
-export function diamondVeins(map: Labyrinth, includeDemons = true) {
-  if (!matchesElement("physical")) throw new Error("Diamonds require element=physical.");
+export function diamondVeins(map: Labyrinth) {
   if (args.turns !== undefined && !Number.isSafeInteger(args.turns)) throw new Error("Use whole-number turns.");
   const neutral = map.sortedRooms().filter((room) =>
     room.element === "physical" && !map.isLocked(room) && !map.isUsed(room)
@@ -19,7 +18,7 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
   const log = readVeins();
   const plan = chooseGear(!!args.stack, log);
   const rate = plan ? estimate(log, plan) : 4.5;
-  let cap = includeDemons ? args.demonprice : 0;
+  let cap = args.demonprice;
   if (plan && veins.length) {
     if (rate >= 5) cap = 0;
     else if (args.diamondvalue !== undefined) {
@@ -37,7 +36,7 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
     demons.length + ". Giant veins excluded.", "blue");
   print(plan ? "Vein gear: " + describe(plan) + " (~" + rate.toFixed(2) + " diamonds/turn)" :
     "No eligible mining gear. Veins excluded from estimate.");
-  if (includeDemons && cap === 0) print("Skipping Sober Demons for this route.");
+  if (cap === 0) print("Skipping Sober Demons for this route.");
   if (demons.length) {
     print("First try drinks up to " + cap + " Meat (" +
       (args.demonbuy ? "purchases enabled" : "inventory only") + "). Shared trades may disappear.");
@@ -74,7 +73,7 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
       const before = myTurncount();
       const adv = myAdventures();
       if (lastBurn !== before) {
-        burnExcessMp(false);
+        burnExcessMp();
         lastBurn = before;
       }
       if (args.list) printStop(map, room, {}, "Checking");
@@ -112,7 +111,7 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
         if (reachedTurnLimit() || myAdventures() <= 0) break;
         if (lastBurn !== myTurncount()) {
           lastBurn = myTurncount();
-          burnExcessMp(false);
+          burnExcessMp();
         }
         const pos = room.pos;
         const validate = () => {

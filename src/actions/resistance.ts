@@ -30,7 +30,7 @@ function wear(expr: string, element: string, target: number) {
 }
 
 export function resistance(element: string): number {
-  return numericModifier(`${element} Resistance`);
+  return numericModifier(element.charAt(0).toUpperCase() + element.slice(1) + " Resistance");
 }
 
 export class ResistancePlanner {

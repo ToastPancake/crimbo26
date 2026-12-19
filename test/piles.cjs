@@ -32,11 +32,33 @@ assert.throws(()=>run('autores'), /only with visit/);
 run('scan');assert.deepEqual(visits,[4,3,2,1,0]);assert.deepEqual(taken,[]);assert.equal(turns,0);
 run('scan');assert.deepEqual(visits,[3]);
 preview('',98,4);preview('element=cold',40,1);
-preview('turns=2',64,2);preview('turns=-99',40,1);preview('turns=0',0,0);preview('minres=12',88,3);preview('targetpoi="Hot Gems"',10,1);
+preview('turns=2',64,2);preview('turns=-99',40,1);preview('turns=0',0,0);preview('minres=12',88,3);preview('element=Hot',10,1);
+preview('element=CoLd,hOt',50,2);
+run('scan element=hot,cold');assert.deepEqual(visits,[]);
 obj.numericModifier=n=>n==='Cold Resistance'?19:12;
 preview('',58,3);preview('turns=1',24,1);
-run('farm=abc');assert.deepEqual(visits,[]);assert(logs.includes("Add visit to spend turns farming."));
-run('visit');assert.deepEqual(taken,[1,4,2,0,3]);run('visit minres=12');assert.deepEqual(taken,[1,4,2]);run('visit turns=2');assert.deepEqual(taken,[1,4]);run('visit targetpoi="Hot Gems" minres=10');assert.deepEqual(visits,[]);
+preview('list',98,4);
+assert(logs.some(m=>m.includes("requires 20")));
+preview('list maxres',98,4);
+preview('list currentres',58,3);
+assert(!logs.some(m=>m.includes("requires 20") || m.includes("Unestimated")));
+preview('list turns=1',40,1);
+assert(logs.some(m=>m.includes("Beyond budget")));
+for (const arg of ['farm=abc','zone=abc','targetpoi="Hot Gems"','element=cold,wrong','element=cold,','element=physical','maxres','list currentres']) {
+  assert.throws(()=>run('visit '+arg));
+  assert.deepEqual(visits,[]);
+}
+run('visit list');assert.deepEqual(visits,[4,2,0,3]);assert.deepEqual(taken,visits);
+assert(logs.some(m=>m.includes("Unreachable piles skipped: 1")));
+run('visit minres=12');assert.deepEqual(taken,[4,2]);
+run('visit turns=2');assert.deepEqual(taken,[4,2]);
+run('visit element=hot minres=10');assert.deepEqual(visits,[]);
+run('visit element=hot,Sleaze');assert.deepEqual(visits,[0,3]);
+obj.numericModifier=()=>taken.length ? 5 : 20;
+run('visit minres=0');assert.deepEqual(visits,[1,0]);
+obj.numericModifier=()=>0;
+run('visit minres=0');assert.deepEqual(visits,[]);
+run('visit');assert.deepEqual(visits,[3]);
 const commands = [];
 // Libram uses KoLmafia's array overload for plural template tags.
 obj.Slot = class Slot { static get(value) { return value; } };

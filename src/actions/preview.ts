@@ -15,18 +15,12 @@ export function printStop(map: Labyrinth, room: Room, cache: Requirements, label
   print(line);
 }
 
-export function orderedTargets(map: Labyrinth, rooms: Room[], cache: Requirements) {
+export function orderedTargets(map: Labyrinth, piles: Room[], cache: Requirements) {
   const rank = (room: Room) => requirement(cache, pileKey(map, room));
-  const piles = rooms.filter((room) => isPile(map, room));
-  // Group equal requirements by element, preserving distance within groups, and non-pile positions in mixed runs.
+  // Group equal requirements by element and preserve distance order within ties.
   piles.sort((a, b) => rank(b) - rank(a) || a.element.localeCompare(b.element));
   if (!args.visit) {
-    estimatePiles(map, piles, cache, rooms.length - piles.length);
-    if (args.list && args.minres === undefined) {
-      rooms.filter((room) => !isPile(map, room)).forEach((room) =>
-        printStop(map, room, cache, "Non-gem target")
-      );
-    }
+    estimatePiles(map, piles, cache);
     return [];
   }
   if (args.minres !== undefined) {
@@ -35,11 +29,11 @@ export function orderedTargets(map: Labyrinth, rooms: Room[], cache: Requirement
     print("Matching gem piles: " + selected.length + " of " + piles.length);
     return selected;
   }
-  let next = 0;
-  return rooms.map((room) => isPile(map, room) ? piles[next++] : room);
+  return piles;
 }
 
-function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements, others: number) {
+function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements) {
+  const unlimited = args.maxres || (args.list && !args.currentres);
   const elements = ["Hot", "Cold", "Spooky", "Stench", "Sleaze"];
   const totals = elements.map((element) => ({
     element, resistance: numericModifier(element + " Resistance"), gems: 0, turns: 0, highest: -1,
@@ -59,7 +53,7 @@ function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements, other
     const row = totals.find((entry) => name.includes(entry.element.toLowerCase() + " gems"));
     if (level < 0 || !row) {
       unknown++;
-      if (args.list && args.minres === undefined) printStop(map, room, cache, "Unestimated");
+      if (args.list && !args.currentres && args.minres === undefined) printStop(map, room, cache, "Unestimated");
       return;
     }
     if (args.minres !== undefined && level < args.minres) {
@@ -67,11 +61,11 @@ function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements, other
       return;
     }
     row.highest = Math.max(row.highest, level);
-    if (!args.maxres && row.resistance < level) {
+    if (!unlimited && row.resistance < level) {
       blocked++;
     } else if (turns >= budget) {
       over++;
-      if (args.list && args.maxres) printStop(map, room, cache, "Beyond budget");
+      if (args.list && unlimited) printStop(map, room, cache, "Beyond budget");
     } else {
       if (args.list) printStop(map, room, cache, "Planned #" + (turns + 1));
       row.gems += 2 * level;
@@ -82,10 +76,10 @@ function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements, other
   });
 
   print("Estimate only: 2 gems per required resistance, 1 turn per pile. " +
-    (args.maxres ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
+    (unlimited ? "Assuming unlimited resistance." : "Current gear and buffs."), "blue");
   const turnText = (n: number) => n + (n === 1 ? " turn" : " turns");
   totals.forEach((row) => {
-    const peak = args.list || args.maxres
+    const peak = args.list || unlimited
       ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest)
       : "";
     print(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
@@ -96,9 +90,5 @@ function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements, other
   if (unknown) {
     print("Run crimbohell scan to fill missing requirements. Use minres=0 to skip unknowns when visiting.", "red");
   }
-  if (others && args.minres === undefined) {
-    print(others + " non-gem POIs excluded from estimates. They may cost turns with visit.", "red");
-  }
-  print(args.maxres ? "Remove maxres and add visit to collect with actual resistance." : "Add visit to spend turns.");
+  print("Use visit to collect with actual resistance.");
 }
-

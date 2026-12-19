@@ -1,29 +1,9 @@
-import { bufferToFile, print, printHtml } from "kolmafia";
+import { bufferToFile, print } from "kolmafia";
 
 import { Labyrinth } from "../gamedata/labyrinth";
 import { NO_POI, POI_TYPES } from "../gamedata/room";
 
 const DUMP_FILE = "crimbo26_poi_dump.tsv";
-
-export function printZones(labyrinth: Labyrinth, search: string) {
-  const rooms = labyrinth.findZones(search);
-
-  if (rooms.length === 0) {
-    printHtml(`<font color="red">Couldn't find any zones for ${search}</font>`);
-
-    return;
-  }
-
-  for (const room of rooms) {
-    let line = `<font color="blue">${room.zoneName}</font> at <font color="green">${room.pos}</font>`;
-
-    if (labyrinth.isLocked(room)) {
-      line += ` <font color="red">(locked)</font>`;
-    }
-
-    printHtml(line);
-  }
-}
 
 export function dumpRooms(labyrinth: Labyrinth) {
   const lines = [

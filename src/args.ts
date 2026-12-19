@@ -2,21 +2,8 @@ import { Args } from "./GrimArgs";
 
 export const args = Args.create(
   "crimbo_26",
-  "A helper script for the ol' 26 Crimbo. To use these options, you'll want to either say their name eg 'crimbohell dump' or set them to an option such as 'crimbohell targetpoi=\"Sober Demon\"'. You can also set the preferences to set those options",
+  "Preview or collect elemental gem piles and Hell diamonds. Add visit to spend turns.",
   {
-    zone: Args.string({
-      help: "Initials of a room to find, eg 'pdl' for 'The Polar Dry-Ice Library'. Letters can be in any order, use * or leave one out for any letter. Or the full zone name",
-    }),
-    targetpoi: Args.strings({
-      help: "Comma separated names of the POIs to visit, beware they all take adventures. Can use partial names, but only exact matches & whole words. Eg 'targetpoi=\"sober demon, meat mound\"'",
-      default: [
-        "Pile of Spooky Gems",
-        "Pile of Sleaze Gems",
-        "Pile of Cold Gems",
-        "Pile of Hot Gems",
-        "Pile of Stench Gems",
-      ],
-    }),
     demonprice: Args.number({
       help: "Maximum Meat per Sober Demon drink. Set to 0 to skip demons.",
       default: 100,
@@ -45,8 +32,7 @@ export const args = Args.create(
       setting: "",
     }),
     element: Args.string({
-      help: "Filter POI visits and scans by room element.",
-      options: [["hot"], ["cold"], ["stench"], ["spooky"], ["sleaze"], ["physical"], ["none"]],
+      help: "Comma-separated pile elements, e.g. element=cold,sleaze. Defaults to all five.",
       setting: "",
     }),
     autores: Args.flag({
@@ -66,7 +52,11 @@ export const args = Args.create(
       setting: "",
     }),
     list: Args.flag({
-      help: "Print planned stops or each actual POI attempt with coordinates and cached requirements.",
+      help: "List all matching piles ignoring resistance, or log actual attempts with visit.",
+      setting: "",
+    }),
+    currentres: Args.flag({
+      help: "Limit the pile list to known requirements your current resistances satisfy.",
       setting: "",
     }),
     maxres: Args.flag({
@@ -78,7 +68,7 @@ export const args = Args.create(
       setting: "",
     }),
     visit: Args.flag({
-      help: "Spend turns on selected POIs or farming. Without visit, gem collection only prints an estimate.",
+      help: "Spend turns collecting piles or diamonds. Without visit, gem collection only prints an estimate.",
       setting: "",
     }),
     minres: Args.number({
@@ -88,13 +78,16 @@ export const args = Args.create(
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv",
     }),
-    farm: Args.string({
-      help: "NOT RECOMMENDED: Basic farming of a zone (provide zone initials or name) or guard tower (full name) by spamming saucegeyser, restoring hp, and going into the same zone over and over until one of [defeat, less than 100 mp, no adventures]",
-    }),
   },
 );
 
+const elements = ["hot", "cold", "spooky", "stench", "sleaze"];
 
-export function matchesElement(element: string) {
-  return args.element === undefined || element === (args.element === "none" ? "" : args.element);
+export function selectedElements(): Set<string> {
+  if (args.element === undefined) return new Set(elements);
+  const names = args.element.split(",").map(name => name.trim().toLowerCase());
+  if (names.some(name => !elements.includes(name))) {
+    throw new Error("Choose one or more elements from " + elements.join(", ") + ".");
+  }
+  return new Set(names);
 }

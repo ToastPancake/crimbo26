@@ -1,15 +1,10 @@
-import { buy, cliExecute, descToItem, historicalPrice, itemAmount, mallPrice, print, sessionStorage } from "kolmafia";
+import { buy, descToItem, itemAmount, mallPrice, print } from "kolmafia";
 import { args } from "../args";
 import { Room } from "../gamedata/room";
 
 export function shouldFeedDemon(page: string, room: Room, cap = args.demonprice): boolean {
   if (cap <= 0) return false;
   const match = page.match(/descitem\((\d+)\)/);
-
-  if (!args.diamonds && sessionStorage.getItem("checkedMall") !== "true") {
-    sessionStorage.setItem("checkedMall", "true");
-    cliExecute("mallcheck");
-  }
 
   if (!match) {
     print(
@@ -22,13 +17,13 @@ export function shouldFeedDemon(page: string, room: Room, cap = args.demonprice)
 
   const item = descToItem(match[1]);
 
-  if (args.diamonds && !(item.inebriety > 0)) {
+  if (!(item.inebriety > 0)) {
     print("Unrecognized booze request at " + room.pos + ". Skipping.", "gray");
     return false;
   }
-  const price = args.diamonds ? mallPrice(item) : historicalPrice(item);
+  const price = mallPrice(item);
   if (!(price > 0 && price <= cap)) {
-    if (!args.diamonds || args.list) print(
+    if (args.list) print(
       `Demon wants ${item} (price ${price}, cap ${cap}). Skipping`,
       "gray",
     );
@@ -46,7 +41,7 @@ export function shouldFeedDemon(page: string, room: Room, cap = args.demonprice)
       }
     }
 
-    if (!args.diamonds || args.list) print(`Demon wants ${item} but you don't have any, skipping`, "gray");
+    if (args.list) print(`Demon wants ${item} but you don't have any, skipping`, "gray");
 
     return false;
   }
