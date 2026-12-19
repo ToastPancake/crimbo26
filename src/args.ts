@@ -52,7 +52,7 @@ export const args = Args.create(
       setting: "",
     }),
     list: Args.flag({
-      help: "List all matching piles ignoring resistance, or log actual attempts with visit.",
+      help: "List all matching piles ignoring resistance, or show individual skips during pile visits.",
       setting: "",
     }),
     currentres: Args.flag({

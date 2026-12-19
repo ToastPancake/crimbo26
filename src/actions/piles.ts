@@ -1,3 +1,4 @@
+import { ELEMENT_COLORS } from "../gamedata/data";
 import { bufferToFile, currentRound, fileToBuffer, handlingChoice, myAdventures, myTurncount, print, visitUrl } from "kolmafia";
 import { args } from "../args";
 import { Labyrinth } from "../gamedata/labyrinth";
@@ -66,7 +67,7 @@ export function scanPiles(map: Labyrinth, elements: Set<string>) {
     let level = requirement(cache, key);
     if (level >= 0) {
       cached++;
-      print(key + " requires " + level + (key in local ? " (cached)" : " (shared)"), "gray");
+      print(key + " requires " + level + (key in local ? " (cached)" : " (shared)"), ELEMENT_COLORS[room.element]);
       continue;
     }
 
@@ -85,12 +86,12 @@ export function scanPiles(map: Labyrinth, elements: Set<string>) {
     }
     if (level < 0) {
       unknown++;
-      print(key + " requirement unknown. Retry with lower resistance.", "red");
+      print(key + " requirement unknown. Retry with lower resistance.", ELEMENT_COLORS[room.element]);
       continue;
     }
     remember(local, key, level);
     found++;
-    print(key + " requires " + level, "blue");
+    print(key + " requires " + level, ELEMENT_COLORS[room.element]);
   }
   print("Gem piles: " + found + " new, " + cached + " cached, " + unknown + " unknown.");
 }

@@ -1,3 +1,4 @@
+import { ELEMENT_COLORS } from "../gamedata/data";
 import { numericModifier, print } from "kolmafia";
 import { args } from "../args";
 import { Labyrinth } from "../gamedata/labyrinth";
@@ -7,12 +8,14 @@ import { isPile, pileKey, requirement, Requirements } from "./piles";
 
 export function printStop(map: Labyrinth, room: Room, cache: Requirements, label: string) {
   let line = label + " (" + room.pos + ") " + map.poiName(room) + " [" + room.element + "]";
-  if (isPile(map, room)) {
+  const pile = isPile(map, room);
+  if (pile) {
     const level = requirement(cache, pileKey(map, room));
     line += level < 0 ? " | requirement unknown" :
       " | requires " + level + " | ~" + (2 * level) + " gems";
   }
-  print(line);
+  if (pile) print(line, ELEMENT_COLORS[room.element]);
+  else print(line);
 }
 
 export function orderedTargets(map: Labyrinth, piles: Room[], cache: Requirements) {
@@ -82,7 +85,8 @@ function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements) {
     const peak = args.list || unlimited
       ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest)
       : "";
-    print(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
+    print(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns),
+      ELEMENT_COLORS[row.element.toLowerCase()]);
   });
   print("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
   print("Excluded: " + below + " below minres, " + blocked + " need more resistance, " +

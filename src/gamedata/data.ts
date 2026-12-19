@@ -11,7 +11,7 @@ export const ELEMENTS = [
 export const ELEMENT_COLORS: Record<string, string> = {
   physical: "gray",
   hot: "red",
-  cold: "cyan",
+  cold: "blue",
   stench: "green",
   spooky: "gray",
   sleaze: "purple",

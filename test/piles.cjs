@@ -2,14 +2,21 @@ const vm=require('node:vm'),fs=require('fs'),assert=require('node:assert/strict'
 let files={},logs=[],visits=[],taken=[],choice=false,pos,turns=0,charge=false;
 const names=['Hot','Cold','Stench','Sleaze','Spooky','Cold','Hot'];
 const rooms=names.map((n,i)=>[666*1333+666+i,[2,3,4,6,5,3,2][i],0,7,'Pile of '+n+' Gems',i===6?1:0,'']);
-const obj={fileToBuffer:p=>files[p]||'',bufferToFile:(s,p)=>{files[p]=s;return true},appendBufferToFile:()=>true,handlingChoice:()=>choice,currentRound:()=>0,myTurncount:()=>turns,myAdventures:()=>100-turns,print:s=>logs.push(s),printHtml:s=>logs.push(s),getProperty:()=>'',abort:s=>{throw Error(s)},visitUrl:u=>{
+const output=[];
+const palette={Hot:"red",Cold:"blue",Stench:"green",Sleaze:"purple",Spooky:"gray"};
+function checkPileColors(prefix) {
+  for (const [name,color] of Object.entries(palette)) {
+    assert(output.some(([line,c])=>line.startsWith(prefix) && line.includes("Pile of "+name+" Gems") && c===color),prefix+name);
+  }
+}
+const obj={fileToBuffer:p=>files[p]||'',bufferToFile:(s,p)=>{files[p]=s;return true},appendBufferToFile:()=>true,handlingChoice:()=>choice,currentRound:()=>0,myTurncount:()=>turns,myAdventures:()=>100-turns,print:(s,c)=>{logs.push(s);output.push([s,c]);},printHtml:s=>logs.push(s),getProperty:()=>'',abort:s=>{throw Error(s)},visitUrl:u=>{
 if(u.includes('action=updates'))return JSON.stringify({rooms,spent:[rooms[5][0]],towersused:[],towers:{1:[0,0]},seq:1,protos:{},more:false});
 if(u.includes('action=leave')){choice=false;return ''}
 if(!u.includes('action=poi'))throw Error(u);
 pos=Number(u.split('pos=')[1].split(',')[0]);visits.push(pos);choice=true;if(charge)turns++;
 return pos===3?'Already passed':'(requires <b>'+[5,20,12,0,12][pos]+'</b>&nbsp;'+names[pos]+' resistance)';
 },runChoice:n=>{assert.equal(n,1);taken.push(pos);turns++}};
-function run(s){visits=[];taken=[];const exports={};let ctx={module:{exports},exports,require:()=>new Proxy(obj,{get:(o,k)=>o[k]??new Proxy(function(){return ''},{get:()=>()=>({})})})};vm.runInNewContext(fs.readFileSync('built/scripts/crimbohell.js','utf8'),ctx);ctx.module.exports.main(s)}
+function run(s){output.length=0;visits=[];taken=[];const exports={};let ctx={module:{exports},exports,require:()=>new Proxy(obj,{get:(o,k)=>o[k]??new Proxy(function(){return ''},{get:()=>()=>({})})})};vm.runInNewContext(fs.readFileSync('built/scripts/crimbohell.js','utf8'),ctx);ctx.module.exports.main(s)}
 function preview(s,g,t){
  logs=[]; const before=turns;run(s);assert.equal(turns,before);assert.deepEqual(visits,[]);assert.deepEqual(taken,[]);
  assert(logs.includes('Estimated total: '+g+' gems, '+t+(t===1?' turn':' turns')+'. No turns spent.'),logs.join('\n'))
@@ -30,7 +37,13 @@ assert.equal(downloads, 1);
 preview('',0,0);
 assert.throws(()=>run('autores'), /only with visit/);
 run('scan');assert.deepEqual(visits,[4,3,2,1,0]);assert.deepEqual(taken,[]);assert.equal(turns,0);
+checkPileColors("");
 run('scan');assert.deepEqual(visits,[3]);
+run('visit');
+checkPileColors("Visiting");
+assert.equal(output.filter(([line])=>line.startsWith("Visiting")).length,5);
+assert.deepEqual(visits,[1,4,2,0,3]);
+turns=0;
 preview('',98,4);preview('element=cold',40,1);
 preview('turns=2',64,2);preview('turns=-99',40,1);preview('turns=0',0,0);preview('minres=12',88,3);preview('element=Hot',10,1);
 preview('element=CoLd,hOt',50,2);
@@ -38,6 +51,10 @@ run('scan element=hot,cold');assert.deepEqual(visits,[]);
 obj.numericModifier=n=>n==='Cold Resistance'?19:12;
 preview('',58,3);preview('turns=1',24,1);
 preview('list',98,4);
+checkPileColors("");
+for (const [name,color] of Object.entries(palette)) {
+  assert(output.some(([line,c])=>line.startsWith(name+" (res ") && c===color));
+}
 assert(logs.some(m=>m.includes("requires 20")));
 preview('list maxres',98,4);
 preview('list currentres',58,3);
@@ -48,7 +65,10 @@ for (const arg of ['farm=abc','zone=abc','targetpoi="Hot Gems"','element=cold,wr
   assert.throws(()=>run('visit '+arg));
   assert.deepEqual(visits,[]);
 }
-run('visit list');assert.deepEqual(visits,[4,2,0,3]);assert.deepEqual(taken,visits);
+run('visit list');
+assert.equal(output.filter(([line])=>line.startsWith("Visiting")).length,4);
+assert(output.some(([line,c])=>line.startsWith("Skipping") && c==="blue"));
+assert.deepEqual(visits,[4,2,0,3]);assert.deepEqual(taken,visits);
 assert(logs.some(m=>m.includes("Unreachable piles skipped: 1")));
 run('visit minres=12');assert.deepEqual(taken,[4,2]);
 run('visit turns=2');assert.deepEqual(taken,[4,2]);

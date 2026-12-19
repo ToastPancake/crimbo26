@@ -1,3 +1,4 @@
+import { ELEMENT_COLORS } from "../gamedata/data";
 import {
   cliExecute, currentRound, handlingChoice, myAdventures, myFamiliar, myTurncount,
   print, runChoice, useFamiliar, visitUrl,
@@ -67,14 +68,14 @@ function visitRoom(map: Labyrinth, room: Room, local: Requirements, cache: Requi
     if (level >= 0 && !(planner
       ? planner.reach(room.element, level)
       : resistance(room.element) >= level)) {
-      if (args.list) print("Skipping " + key + ", cannot reach " + level + " resistance.", "red");
+      if (args.list) print("Skipping " + key + ", cannot reach " + level + " resistance.", ELEMENT_COLORS[room.element]);
       return false;
     }
     ensureFree();
     if (reachedTurnLimit()) return;
     const turns = myTurncount();
     const adv = myAdventures();
-    if (args.list) printStop(map, room, cache, attempt ? "Retrying" : "Visiting");
+    printStop(map, room, cache, attempt ? "Retrying" : "Visiting");
     try {
       const page = visitUrl("crimbo26.php?action=poi&pos=" + room.pos, false);
       if (handlingChoice()) {
@@ -85,10 +86,10 @@ function visitRoom(map: Labyrinth, room: Room, local: Requirements, cache: Requi
       if (needed >= 0) {
         remember(local, key, needed);
         cache[key] = needed;
-        if (args.list) print(key + " requires " + needed + " resistance.");
+        print(key + " requires " + needed + " resistance.", ELEMENT_COLORS[room.element]);
         if (!planner || needed === level || needed < (args.minres ?? 0) || attempt) return false;
       } else if (attempt) {
-        print("No choice available at " + key, "red");
+        print("No choice available at " + key, ELEMENT_COLORS[room.element]);
       }
     } finally {
       visitUrl("crimbo26.php?action=leave", false);

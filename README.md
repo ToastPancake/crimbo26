@@ -50,7 +50,7 @@ Use `crimbohell visit noburn` to skip burning for one run. Previews and scans ne
 
 - `crimbohell list` assumes unlimited resistance and shows matching piles even beyond your turn budget. Totals only count planned turns. Unknown requirements appear separately. Explicit `list maxres` still works.
 - `crimbohell list currentres` lists known, reachable piles within the turn budget. A plain `crimbohell` estimate also uses actual resistance.
-- `crimbohell visit list` logs actual attempts and skips. Resistance preview flags do not apply to visits.
+- `crimbohell visit` logs each pile attempt and retry. Add `list` for individual skip reasons. Pile listings, visits, scans, and elemental totals use blue for cold, red for hot, gray for spooky, purple for sleaze, and green for stench. Resistance preview flags do not apply to visits.
 - `crimbohell dump` writes map data to `crimbo26_poi_dump.tsv`. Generic POI targeting, zone lookup and combat farming have been removed.
 
 Run `crimbohell help` for all options.
