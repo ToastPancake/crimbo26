@@ -995,7 +995,7 @@ var args = Args.create(
       setting: ""
     }),
     list: Args.flag({
-      help: "List all matching piles ignoring resistance, or log actual attempts with visit.",
+      help: "List all matching piles ignoring resistance, or show individual skips during pile visits.",
       setting: ""
     }),
     currentres: Args.flag({
@@ -1046,6 +1046,14 @@ var ELEMENTS = [
   "spooky",
   "sleaze"
 ];
+var ELEMENT_COLORS = {
+  physical: "gray",
+  hot: "red",
+  cold: "blue",
+  stench: "green",
+  spooky: "gray",
+  sleaze: "purple"
+};
 var WORDS = {
   all_3: [
     "abattoir",
@@ -2219,7 +2227,7 @@ function scanPiles(map, elements2) {
       var level = requirement(cache, key2);
       if (level >= 0) {
         cached++;
-        (0, import_kolmafia6.print)(key2 + " requires " + level + (key2 in local ? " (cached)" : " (shared)"), "gray");
+        (0, import_kolmafia6.print)(key2 + " requires " + level + (key2 in local ? " (cached)" : " (shared)"), ELEMENT_COLORS[room.element]);
         continue;
       }
       try {
@@ -2236,12 +2244,12 @@ function scanPiles(map, elements2) {
       }
       if (level < 0) {
         unknown++;
-        (0, import_kolmafia6.print)(key2 + " requirement unknown. Retry with lower resistance.", "red");
+        (0, import_kolmafia6.print)(key2 + " requirement unknown. Retry with lower resistance.", ELEMENT_COLORS[room.element]);
         continue;
       }
       remember(local, key2, level);
       found++;
-      (0, import_kolmafia6.print)(key2 + " requires " + level, "blue");
+      (0, import_kolmafia6.print)(key2 + " requires " + level, ELEMENT_COLORS[room.element]);
     }
   } catch (err) {
     _iterator.e(err);
@@ -2309,11 +2317,14 @@ function withShared(map, local, rooms) {
 var import_kolmafia7 = require("kolmafia");
 function printStop(map, room, cache, label) {
   var line = label + " (" + room.pos + ") " + map.poiName(room) + " [" + room.element + "]";
-  if (isPile(map, room)) {
+  var pile = isPile(map, room);
+  if (pile) {
     var level = requirement(cache, pileKey(map, room));
     line += level < 0 ? " | requirement unknown" : " | requires " + level + " | ~" + 2 * level + " gems";
   }
-  (0, import_kolmafia7.print)(line);
+  if (pile) (0, import_kolmafia7.print)(line, ELEMENT_COLORS[room.element]);
+  else
+    (0, import_kolmafia7.print)(line);
 }
 function orderedTargets(map, piles, cache) {
   var rank = (room) => requirement(cache, pileKey(map, room));
@@ -2378,7 +2389,10 @@ function estimatePiles(map, piles, cache) {
   var turnText = (n) => n + (n === 1 ? " turn" : " turns");
   totals.forEach((row) => {
     var peak = args.list || unlimited ? ", highest known " + (row.highest < 0 ? "n/a" : row.highest) : "";
-    (0, import_kolmafia7.print)(row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns));
+    (0, import_kolmafia7.print)(
+      row.element + " (res " + row.resistance + peak + "): " + row.gems + " gems, " + turnText(row.turns),
+      ELEMENT_COLORS[row.element.toLowerCase()]
+    );
   });
   (0, import_kolmafia7.print)("Estimated total: " + gems + " gems, " + turnText(turns) + ". No turns spent.", "blue");
   (0, import_kolmafia7.print)("Excluded: " + below + " below minres, " + blocked + " need more resistance, " + over + " beyond turn budget, " + unknown + " unknown.");
@@ -3883,14 +3897,14 @@ function visitRoom(map, room, local, cache, planner) {
   for (var attempt = 0; attempt < 2; attempt++) {
     var level = requirement(cache, key2);
     if (level >= 0 && !(planner ? planner.reach(room.element, level) : resistance(room.element) >= level)) {
-      if (args.list) (0, import_kolmafia13.print)("Skipping " + key2 + ", cannot reach " + level + " resistance.", "red");
+      if (args.list) (0, import_kolmafia13.print)("Skipping " + key2 + ", cannot reach " + level + " resistance.", ELEMENT_COLORS[room.element]);
       return false;
     }
     ensureFree();
     if (reachedTurnLimit()) return;
     var turns = (0, import_kolmafia13.myTurncount)();
     var adv = (0, import_kolmafia13.myAdventures)();
-    if (args.list) printStop(map, room, cache, attempt ? "Retrying" : "Visiting");
+    printStop(map, room, cache, attempt ? "Retrying" : "Visiting");
     try {
       var page = (0, import_kolmafia13.visitUrl)("crimbo26.php?action=poi&pos=" + room.pos, false);
       if ((0, import_kolmafia13.handlingChoice)()) {
@@ -3901,10 +3915,10 @@ function visitRoom(map, room, local, cache, planner) {
       if (needed >= 0) {
         remember(local, key2, needed);
         cache[key2] = needed;
-        if (args.list) (0, import_kolmafia13.print)(key2 + " requires " + needed + " resistance.");
+        (0, import_kolmafia13.print)(key2 + " requires " + needed + " resistance.", ELEMENT_COLORS[room.element]);
         if (!planner || needed === level || needed < (args.minres ?? 0) || attempt) return false;
       } else if (attempt) {
-        (0, import_kolmafia13.print)("No choice available at " + key2, "red");
+        (0, import_kolmafia13.print)("No choice available at " + key2, ELEMENT_COLORS[room.element]);
       }
     } finally {
       (0, import_kolmafia13.visitUrl)("crimbo26.php?action=leave", false);
