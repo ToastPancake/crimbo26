@@ -13,12 +13,16 @@ import { NO_POI, PILE_OF_GEMS, RawRoom, Room } from "./room";
 const ROOMS_FILE = "crimbo26_rooms.txt";
 const STATE_FILE = "crimbo26_state.json";
 const PILE_RESIST_PREF = "crimbo26PileResist";
+const DEMON_DRINKS_PREF = "crimbo26DemonDrinks";
 const PILE_RESIST_URL = "https://crimbo26.lib.co.nz/piles.json";
+const DEMON_DRINKS_URL = "https://crimbo26.lib.co.nz/sober.json";
 
 export class Labyrinth {
   readonly rooms: Map<number, Room> = new Map();
   // Keyed by "x,y"
   readonly pileResist: Map<string, number> = new Map();
+  // Drink descid, keyed by "x,y"
+  readonly demonDrinks: Map<string, string> = new Map();
   private protos: { [id: string]: { n: string } } = {};
   private towers: { [id: string]: [number, number] } = {};
   private used: number[] = [];
@@ -119,6 +123,46 @@ export class Labyrinth {
         this.pileResist.set(room.pos, pile.resist);
       }
     }
+  }
+
+  loadDemonDrinks() {
+    for (const entry of getProperty(DEMON_DRINKS_PREF).split(",")) {
+      const [x, y, descid] = entry.split(":");
+      const room = this.rooms.get(Room.idAt(parseInt(x), parseInt(y)));
+
+      if (room && !this.isUsed(room)) {
+        this.demonDrinks.set(room.pos, descid);
+      }
+    }
+
+    if (args.nofetch) {
+      return;
+    }
+
+    let demons: { x: number; y: number; descid: string }[];
+
+    try {
+      demons = JSON.parse(visitUrl(DEMON_DRINKS_URL, false)).demons;
+    } catch {
+      return;
+    }
+
+    for (const demon of demons) {
+      const room = this.rooms.get(Room.idAt(demon.x, demon.y));
+
+      if (room && !this.isUsed(room)) {
+        this.demonDrinks.set(room.pos, demon.descid);
+      }
+    }
+  }
+
+  saveDemonDrinks() {
+    setProperty(
+      DEMON_DRINKS_PREF,
+      [...this.demonDrinks]
+        .map(([pos, descid]) => `${pos.replace(",", ":")}:${descid}`)
+        .join(","),
+    );
   }
 
   savePileResist() {

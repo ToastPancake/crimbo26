@@ -18,3 +18,7 @@ export function setTurnLimit(turns: number | undefined) {
 export function reachedTurnLimit(): boolean {
   return myTurncount() >= stopAtTurn || myAdventures() <= keepAdvs;
 }
+
+export function turnsLeft(): number {
+  return Math.min(stopAtTurn - myTurncount(), myAdventures() - keepAdvs);
+}

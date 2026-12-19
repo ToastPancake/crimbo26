@@ -3,8 +3,11 @@ import {
   cliExecute,
   descToItem,
   handlingChoice,
+  historicalAge,
   historicalPrice,
+  Item,
   itemAmount,
+  mallPrices,
   myAdventures,
   numericModifier,
   print,
@@ -17,8 +20,8 @@ import {
 import { args } from "../args";
 import { ELEMENT_COLORS } from "../gamedata/data";
 import { Labyrinth } from "../gamedata/labyrinth";
-import { GUARD_TOWER, PILE_OF_GEMS, Room } from "../gamedata/room";
-import { reachedTurnLimit } from "../turns";
+import { GUARD_TOWER, PILE_OF_GEMS, Room, SOBER_DEMON } from "../gamedata/room";
+import { reachedTurnLimit, turnsLeft } from "../turns";
 import { resistance, ResistancePlanner } from "./resistance";
 
 export function visitPois(labyrinth: Labyrinth, targets: string[]) {
@@ -45,6 +48,16 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
     planner.wearAllRes();
   }
 
+  const hasDemons = rooms.some((room) => room.poiType === SOBER_DEMON);
+
+  // Only load if there's demons about and we're going for them
+  if (hasDemons) {
+    labyrinth.loadDemonDrinks();
+  }
+
+  const remainingDemons: Room[] = [];
+  const skippedPiles: string[] = [];
+
   try {
     for (const room of rooms) {
       if (myAdventures() <= 0) {
@@ -55,6 +68,20 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
       if (reachedTurnLimit()) {
         print(`Reached turn limit of ${args.turns}`, "blue");
         return;
+      }
+
+      if (room.poiType === SOBER_DEMON) {
+        const drink = labyrinth.demonDrinks.get(room.pos);
+
+        // If we know the drink and we will not booze this demon
+        if (drink !== undefined && !shouldFeedItem(descToItem(drink))) {
+          remainingDemons.push(room);
+        } else if (!visitPoi(labyrinth, room)) {
+          // If we failed to booze the demon
+          remainingDemons.push(room);
+        }
+
+        continue;
       }
 
       const needsVisit = () =>
@@ -81,7 +108,7 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
       }
 
       if (!planner.reach(room.element, needed)) {
-        printHtml(
+        skippedPiles.push(
           `<font color="gray">Skipping <font color="${ELEMENT_COLORS[room.element]}">${labyrinth.poiName(room)}</font> at ${room.pos}, needs at least <font color="${ELEMENT_COLORS[room.element]}">${needed} ${room.element} resistance</font>, you have ${resistance(room.element)}</font>`,
         );
 
@@ -90,9 +117,107 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
 
       visitPoi(labyrinth, room);
     }
+
+    // At this step, we're now visiting sober demons that we didn't have a drink for
+    if (args.buy) {
+      // Buy drinks, return the rooms we can now do
+      for (const room of buyDrinks(labyrinth, remainingDemons)) {
+        if (myAdventures() <= 0) {
+          print(`Not continuing, you're out of adventures.`, "red");
+          return;
+        }
+
+        if (reachedTurnLimit()) {
+          print(`Reached turn limit of ${args.turns}`, "blue");
+          return;
+        }
+
+        if (visitPoi(labyrinth, room)) {
+          remainingDemons.splice(remainingDemons.indexOf(room), 1);
+        }
+      }
+    }
   } finally {
-    labyrinth.savePileResist();
+    if (skippedPiles.length > 10) {
+      // Keeps the first 5 and last 5
+      skippedPiles.splice(
+        5,
+        skippedPiles.length - 10,
+        `<font color="gray">(${skippedPiles.length - 10} piles skipped...)</font>`,
+      );
+    }
+
+    for (const line of skippedPiles) {
+      printHtml(line);
+    }
+
+    printWantedDrinks(labyrinth, remainingDemons);
+
+    // Only save if not fetching
+    if (args.nofetch) {
+      labyrinth.savePileResist();
+
+      if (hasDemons) {
+        labyrinth.saveDemonDrinks();
+      }
+    }
   }
+}
+
+function printWantedDrinks(labyrinth: Labyrinth, demons: Room[]) {
+  const wanted = new Map<string, number>();
+
+  for (const room of demons) {
+    const descid = labyrinth.demonDrinks.get(room.pos);
+
+    if (descid !== undefined) {
+      wanted.set(descid, (wanted.get(descid) ?? 0) + 1);
+    }
+  }
+
+  const drinks = [...wanted]
+    .map(([descid, count]) => ({ item: descToItem(descid), count }))
+    .sort((a, b) => historicalPrice(a.item) - historicalPrice(b.item))
+    .slice(0, 10);
+
+  if (drinks.length === 0) {
+    return;
+  }
+
+  print(`Cheapest drinks the remaining demons want:`, "blue");
+
+  for (const { item, count } of drinks) {
+    print(`${count}x ${item} (${historicalPrice(item)} meat each)`, "gray");
+  }
+}
+
+// Cheapest first, as many drinks as we have turns
+function buyDrinks(labyrinth: Labyrinth, demons: Room[]): Room[] {
+  // Uses historicalPrice from 'mallcheck', if you don't have mallcheck, well, uh, fun.
+  const demonPrice = (room: Room) =>
+    historicalPrice(descToItem(labyrinth.demonDrinks.get(room.pos)!));
+
+  const planned = demons
+    .filter(
+      (room) =>
+        labyrinth.demonDrinks.has(room.pos) &&
+        demonPrice(room) <= args.demonprice,
+    )
+    .sort((a, b) => demonPrice(a) - demonPrice(b))
+    .slice(0, Math.max(0, turnsLeft()));
+  const drinks = planned.map((room) => labyrinth.demonDrinks.get(room.pos)!);
+
+  for (const descid of new Set(drinks)) {
+    const item = descToItem(descid);
+    const missing =
+      drinks.filter((drink) => drink === descid).length - itemAmount(item);
+
+    if (missing > 0) {
+      buy(item, missing, args.demonprice);
+    }
+  }
+
+  return planned;
 }
 
 function resolveTargets(
@@ -153,19 +278,22 @@ function matchesElementArg(room: Room): boolean {
   );
 }
 
-function visitPoi(labyrinth: Labyrinth, room: Room, retried = false): void {
+// True if the choice was taken
+function visitPoi(labyrinth: Labyrinth, room: Room, retried = false): boolean {
   const page = visitUrl(`crimbo26.php?action=poi&pos=${room.pos}`, false);
+  let used = false;
 
   if (handlingChoice()) {
     if (
       labyrinth.poiName(room) !== "A Sober Demon" ||
-      shouldFeedDemon(page, room)
+      shouldFeedDemon(labyrinth, page, room)
     ) {
       if (!handlingChoice()) {
         visitUrl(`crimbo26.php?action=poi&pos=${room.pos}`, false);
       }
 
       runChoice(1);
+      used = true;
     }
   } else {
     const requires = page.match(/\((requires (\d+) [a-zA-Z ]+)\)/);
@@ -176,7 +304,7 @@ function visitPoi(labyrinth: Labyrinth, room: Room, retried = false): void {
 
       if (firstFailure) {
         visitUrl("crimbo26.php?action=leave", false);
-        return;
+        return false;
       }
     } else if (myAdventures() > 0 && !retried) {
       // Player was likely already in the labyrinth
@@ -189,6 +317,8 @@ function visitPoi(labyrinth: Labyrinth, room: Room, retried = false): void {
   }
 
   visitUrl("crimbo26.php?action=leave", false);
+
+  return used;
 }
 
 function describeNoChoice(
@@ -221,13 +351,12 @@ function highlightResistances(text: string): string {
   return text;
 }
 
-function shouldFeedDemon(page: string, room: Room): boolean {
+function shouldFeedDemon(
+  labyrinth: Labyrinth,
+  page: string,
+  room: Room,
+): boolean {
   const match = page.match(/descitem\((\d+)\)/);
-
-  if (sessionStorage.getItem("checkedMall") !== "true") {
-    sessionStorage.setItem("checkedMall", "true");
-    cliExecute("mallcheck");
-  }
 
   if (!match) {
     print(`Couldn't figure out what the demon at ${room.pos} wants`, "red");
@@ -235,7 +364,29 @@ function shouldFeedDemon(page: string, room: Room): boolean {
     return false;
   }
 
-  const item = descToItem(match[1]);
+  labyrinth.demonDrinks.set(room.pos, match[1]);
+
+  return shouldFeedItem(descToItem(match[1]));
+}
+
+function shouldFeedItem(item: Item): boolean {
+  if (sessionStorage.getItem("checkedMall") !== "true") {
+    sessionStorage.setItem("checkedMall", "true");
+    cliExecute("mallcheck");
+
+    // Grabs 50 items
+    const totalAge = () =>
+      Item.all()
+        .filter((i) => i.tradeable)
+        .slice(0, 50)
+        .map((i) => Math.min(2, historicalAge(i)))
+        .reduce((l, r) => l + r, 0);
+
+    // Looks like the total age is over half a day old, they don't have the mallcheck script probably, so lets just do it ourselves
+    if (totalAge() > 25) {
+      mallPrices("allitems");
+    }
+  }
 
   if (historicalPrice(item) > args.demonprice) {
     print(
@@ -247,12 +398,9 @@ function shouldFeedDemon(page: string, room: Room): boolean {
   }
 
   if (itemAmount(item) === 0) {
-    if (args.demonbuy && buy(item, 1)) {
-      print(`Demon wanted ${item} which you now have...`, "gray");
-      return true;
+    if (!args.buy) {
+      print(`Demon wants ${item} but you don't have any, skipping...`, "gray");
     }
-
-    print(`Demon wants ${item} but you don't have any, skipping`, "gray");
 
     return false;
   }

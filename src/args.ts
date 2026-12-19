@@ -33,15 +33,14 @@ export const args = Args.create(
       help: "Max mall price of an item for 'A Sober Demon'",
       default: 100,
     }),
-    demonbuy: Args.boolean({
-      help: "Use this flag to tell the script to buy the needed item for the demon",
-      default: false,
+    buy: Args.flag({
+      help: "Buy drinks for 'Sober Demon'. Prioritizes demons you already have a drink for, will batch buy the remaining drinks as needed for the turns left. Will prioritize drinks on hand in buy limit.",
     }),
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set",
     }),
     nofetch: Args.flag({
-      help: "If using this flag, doesn't fetch cached pile resists from https://crimbo26.lib.co.nz/piles.json",
+      help: "If using this flag, doesn't fetch cached pile resists from https://crimbo26.lib.co.nz/piles.json or demon drinks from https://crimbo26.lib.co.nz/sober.json",
     }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv",
