@@ -41,7 +41,7 @@ export const args = Args.create(
       setting: "",
     }),
     diamonds: Args.flag({
-      help: "Try affordable neutral Sober Demons first, then ordinary neutral Gem Veins with your mattock.",
+      help: "Try affordable neutral Sober Demons first, then ordinary neutral Gem Veins with a mining tool.",
       setting: "",
     }),
     element: Args.string({
@@ -54,7 +54,7 @@ export const args = Args.create(
       setting: "",
     }),
     fetch: Args.flag({
-      help: "Fill missing pile requirements from crimbo26.lib.co.nz for this run only.",
+      help: "Fill missing pile requirements or neutral demon drink requests from crimbo26.lib.co.nz for this run only.",
       setting: "",
     }),
     nofetch: Args.flag({

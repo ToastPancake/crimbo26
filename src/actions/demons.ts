@@ -28,7 +28,7 @@ export function shouldFeedDemon(page: string, room: Room, cap = args.demonprice)
   }
   const price = args.diamonds ? mallPrice(item) : historicalPrice(item);
   if (!(price > 0 && price <= cap)) {
-    print(
+    if (!args.diamonds || args.list) print(
       `Demon wants ${item} (price ${price}, cap ${cap}). Skipping`,
       "gray",
     );
@@ -46,7 +46,7 @@ export function shouldFeedDemon(page: string, room: Room, cap = args.demonprice)
       }
     }
 
-    print(`Demon wants ${item} but you don't have any, skipping`, "gray");
+    if (!args.diamonds || args.list) print(`Demon wants ${item} but you don't have any, skipping`, "gray");
 
     return false;
   }

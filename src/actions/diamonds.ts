@@ -5,6 +5,7 @@ import { reachedTurnLimit, turnBudget } from "../turns";
 import { chooseGear, describe, estimate, readVeins, recordVein, reportVeins, verifyGear, withGear } from "../veins";
 import { burnExcessMp } from "./mana";
 import { shouldFeedDemon } from "./demons";
+import { planDrinks } from "./drinks";
 import { printStop } from "./preview";
 
 export function diamondVeins(map: Labyrinth, includeDemons = true) {
@@ -27,13 +28,15 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
   }
   const demons = cap > 0 ? neutral.filter((room) => Number(room.poiType) === 5) : [];
   const budget = turnBudget();
-  const trades = Math.min(demons.length, budget);
-  const fallback = Math.min(veins.length, budget);
-  const best = trades * 5 + Math.min(veins.length, budget - trades) * rate;
+  const drinks = planDrinks(demons, cap, budget);
+  const trades = drinks.planned.length;
+  const fallback = plan ? Math.min(veins.length, budget) : 0;
+  const backups = Math.min(fallback, budget - trades);
+  const best = trades * 5 + backups * rate;
   print(veins.length + " available neutral Gem Veins. Shared neutral Sober Demon candidates: " +
     demons.length + ". Giant veins excluded.", "blue");
   print(plan ? "Vein gear: " + describe(plan) + " (~" + rate.toFixed(2) + " diamonds/turn)" :
-    "No eligible mining gear. Vein estimates assume a mattock.");
+    "No eligible mining gear. Veins excluded from estimate.");
   if (includeDemons && cap === 0) print("Skipping Sober Demons for this route.");
   if (demons.length) {
     print("First try drinks up to " + cap + " Meat (" +
@@ -42,15 +45,18 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
   if (!args.visit) {
     print("Veins alone: ~" + fallback * rate + " diamonds in " + fallback + " turns.");
     if (trades) print("With " + trades + " successful trades: ~" + best + " diamonds in " +
-      Math.min(budget, veins.length + trades) + " turns.");
+      (trades + backups) + " turns.");
     if (args.list) {
-      demons.slice(0, trades).forEach((room, i) => printStop(map, room, {}, "Candidate #" + (i + 1)));
+      drinks.planned.forEach(({ room, drink, price }, i) =>
+        printStop(map, room, {}, "Candidate #" + (i + 1) + " " + drink + " (" + price + " Meat)"));
+      drinks.unknown.slice(0, budget - trades).forEach(({ room }) =>
+        printStop(map, room, {}, "Unknown drink, excluded from estimate"));
       veins.slice(0, fallback).forEach((room, i) => printStop(map, room, {}, "Fallback #" + (i + 1)));
     }
     print("Preview only. Add visit to check requests and collect.");
     return;
   }
-  if (!trades && !fallback) return;
+  if (!budget || (!drinks.route.length && !veins.length)) return;
   if (handlingChoice() || currentRound() > 0) throw new Error("Finish your current encounter first.");
 
   const diamond = Item.get("Hell diamond");
@@ -58,10 +64,15 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
   const initial = itemAmount(diamond);
   let lastBurn = -1;
   let completed = 0;
+  let checked = 0;
+  let skippedVeins = 0;
   try {
-    for (const room of demons) {
+    for (const { room, drink } of drinks.route) {
       if (reachedTurnLimit() || myAdventures() <= 0) break;
+      if (drink && !args.demonbuy && !itemAmount(drink)) continue;
+      checked++;
       const before = myTurncount();
+      const adv = myAdventures();
       if (lastBurn !== before) {
         burnExcessMp(false);
         lastBurn = before;
@@ -72,11 +83,13 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
       try {
         const page = visitUrl(url, false);
         const offer = handlingChoice() ? availableChoiceOptions()[1] : "";
+        if (before !== myTurncount() || adv !== myAdventures()) throw new Error("Unexpected demon opening cost at " + pos);
+        if (offer && !/leave|walk away/i.test(offer)) drinks.observe(room, page);
         if (offer && !/leave|walk away/i.test(offer) && shouldFeedDemon(page, room, cap)) {
           // A mall request may have left the shared encounter. Recheck the request.
           const current = handlingChoice() ? page : visitUrl(url, false);
           const option = handlingChoice() ? availableChoiceOptions()[1] : "";
-          if (option && !/leave|walk away/i.test(option) &&
+          if (before === myTurncount() && adv === myAdventures() && !reachedTurnLimit() && option && !/leave|walk away/i.test(option) &&
               current.match(/descitem\((\d+)\)/)?.[1] === page.match(/descitem\((\d+)\)/)?.[1]) {
             if (args.list) printStop(map, room, {}, "Trading");
             runChoice(1);
@@ -92,7 +105,7 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
       if (spent === 1) completed++;
     }
     if (!veins.length || reachedTurnLimit() || myAdventures() <= 0) return;
-    if (!plan) throw new Error("No eligible tool in inventory. Equip a 7-Foot Dwarven mattock or try stack.");
+    if (!plan) throw new Error("No eligible tool. Equip a mattock or Mer-kin digpick.");
     withGear(plan, () => {
       let consecutiveEmpty = 0;
       for (const room of veins) {
@@ -149,7 +162,8 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
         if (submitted) {
           consecutiveEmpty = 0;
         } else {
-          print("Skipping " + pos + " after two empty choice lists.", "gray");
+          skippedVeins++;
+          if (args.list || skippedVeins <= 3) print("Skipping " + pos + " after two empty choice lists.", "gray");
           if (++consecutiveEmpty >= 10) {
             print("10 consecutive unavailable veins. Stopping to avoid repeated requests.", "red");
             break;
@@ -159,7 +173,9 @@ export function diamondVeins(map: Labyrinth, includeDemons = true) {
     });
   } finally {
     reportVeins(log);
-    if (demons.length) print("Neutral Sober Demon turns: " + completed);
+    if (skippedVeins) print("Unavailable veins skipped: " + skippedVeins);
+    if (demons.length) print("Neutral Sober Demon turns: " + completed + ". Checked " + checked +
+      ", skipped or unavailable " + (demons.length - completed) + ".");
     print("Hell diamonds gained: " + (itemAmount(diamond) - initial) +
       ". Turns spent: " + (myTurncount() - start) + ".", "blue");
   }

@@ -47,6 +47,7 @@ const mafia = {
   },
   runChoice:n=>{
     assert.equal(n,2);
+    if(variant==="fallback") assert.equal(slots.weapon,war);
     if(variant==="throw")throw Error("simulated failure");
     if(variant==="triple"){assert.equal(fam,hand);assert.deepEqual([slots.weapon,slots["off-hand"],held[hand]],[war,war,war]);}
     if(variant==="pair"){assert.equal(slots.weapon,base);assert.equal(held[hand],war);}
@@ -104,9 +105,75 @@ for(variant of ["pickaxe","wrongPage"]){run(command);assert.equal(count,prior);a
 variant="throw";assert.throws(()=>run(command),/simulated failure/);
 variant="wrongDrop";assert.throws(()=>run(command),/elemental/);assert.equal(visits.length,1);
 assert(files[file].includes("elemental"));
+// Default fallback should never require stacking or a familiar switch.
+inv[base]=0;
+variant="fallback";
+run("diamonds visit demonprice=0 noburn turns=1");
+assert.deepEqual(visits,["-20,0"]);
+inv[base]=1;
 variant="triple";
 const sample=files[file].split("\n")[1];
 files[file]+= (sample+"\n").repeat(28);
 run("diamonds stack visit noburn turns=1");assert.deepEqual(visits,["-20,0"]);
 assert(messages.some(m=>m.includes("Skipping Sober Demons")));
 console.log("Vein checks passed");
+
+const requests="crimbo26_demon_drinks.json";
+const prices={101:60,102:20,103:300};
+const alcohol=Object.fromEntries(Object.keys(prices).map(id=>[id,{inebriety:1,toString:()=>id}]));
+let purchases=[], downloads=0, live="102", at="";
+const originalVisit=mafia.visitUrl, originalRun=mafia.runChoice;
+rooms.push(...[81,82,83].map(x=>[id(x),1,0,5,"A Sober Demon",0,""]));
+mafia.descToItem=id=>alcohol[id];
+mafia.mallPrice=item=>prices[item];
+mafia.bufferToFile=(s,p)=>{files[p]=s;return true;};
+mafia.buy=(item,n,cap)=>{
+  assert.equal(choice,true);
+  assert.equal(n,1);
+  assert(prices[item]<=cap);
+  purchases.push(String(item));
+  inv[item]=(inv[item]||0)+1;
+  return 1;
+};
+mafia.availableChoiceOptions=()=>({1:"Give a drink"});
+mafia.visitUrl=u=>{
+  if(u.startsWith("https://")){
+    assert.equal(u,"https://crimbo26.lib.co.nz/sober.json");
+    downloads++;
+    return JSON.stringify({demons:[71,81,82,83,72].map((x,i)=>({x,y:0,descid:[101,102,103,102,102][i]}))});
+  }
+  if(!u.includes("action=poi"))return originalVisit(u);
+  at=u.split("pos=")[1];visits.push(at);
+  choice=true;
+  return "descitem("+live+")";
+};
+mafia.runChoice=n=>{
+  assert.equal(n,1);
+  assert(inv[live]>0);
+  inv[live]--;count++;choice=false;return "5 diamonds";
+};
+const route="diamonds noburn fetch turns=2";
+run(route+" nofetch");
+assert.equal(downloads,0);
+inv[102]=1;
+run(route+" list");
+assert(messages.some(m=>m.includes("Known trades within budget: 1")));
+assert.deepEqual(visits,[]);
+run(route+" list demonbuy=true");
+assert(messages.some(m=>m.includes("~40 Meat of booze, ~20 Meat to buy")));
+assert.deepEqual(purchases,[]);
+assert(!files[requests]);
+run(route+" visit demonbuy=true");
+assert.deepEqual(visits,["83,0","81,0"]);
+assert.deepEqual(purchases,["102"]);
+assert.deepEqual(JSON.parse(files[requests]),{"83,0":"102","81,0":"102"});
+const previousDownloads=downloads;
+run("diamonds list turns=1 demonbuy=true");
+assert.equal(downloads,previousDownloads);
+assert(messages.some(m=>m.includes("~20 Meat to buy")));
+rooms.splice(0,4);
+live="103";
+run("diamonds visit fetch noburn turns=1 demonbuy=true");
+assert.equal(JSON.parse(files[requests])["83,0"],"103");
+assert.deepEqual(purchases,["102"]);
+console.log("Drink checks passed");

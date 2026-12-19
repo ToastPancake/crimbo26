@@ -99,15 +99,17 @@ export function visitPois(map: Labyrinth, targets: string[]) {
       planner.wearAllRes();
     }
     let lastBurnCheck = -1;
+    let skipped = 0;
     for (const room of rooms) {
       if (reachedTurnLimit()) break;
       if (lastBurnCheck !== myTurncount()) {
         lastBurnCheck = myTurncount();
         burnExcessMp(false);
       }
-      visitRoom(map, room, local, cache, planner);
+      if (visitRoom(map, room, local, cache, planner) === false) skipped++;
       ensureFree();
     }
+    if (skipped) print("Unreachable piles skipped: " + skipped + ". Use list for details.");
   } finally {
     if (planner) {
       try {
@@ -132,8 +134,8 @@ function visitRoom(map: Labyrinth, room: Room, local: Requirements, cache: Requi
   for (let attempt = 0; attempt < 2; attempt++) {
     const level = requirement(cache, key);
     if (planner && level >= 0 && !planner.reach(room.element, level)) {
-      print("Skipping " + key + ", cannot reach " + level + " resistance.", "red");
-      return;
+      if (args.list) print("Skipping " + key + ", cannot reach " + level + " resistance.", "red");
+      return false;
     }
     ensureFree();
     if (reachedTurnLimit()) return;
