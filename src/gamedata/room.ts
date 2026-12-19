@@ -24,6 +24,7 @@ export const POI_TYPES = [
 ];
 
 export const NO_POI = 0;
+export const GEM_VEIN = 3;
 export const SOBER_DEMON = 5;
 export const PILE_OF_GEMS = 7;
 export const GUARD_TOWER = 10;

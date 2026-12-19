@@ -1,7 +1,10 @@
 import {
   buy,
+  canEquip,
   cliExecute,
   descToItem,
+  equip,
+  equippedItem,
   handlingChoice,
   historicalAge,
   historicalPrice,
@@ -16,13 +19,22 @@ import {
   sessionStorage,
   visitUrl,
 } from "kolmafia";
+import { $items, $slot, have } from "libram";
 
 import { args } from "../args";
 import { ELEMENT_COLORS } from "../gamedata/data";
 import { Labyrinth } from "../gamedata/labyrinth";
-import { GUARD_TOWER, PILE_OF_GEMS, Room, SOBER_DEMON } from "../gamedata/room";
+import {
+  GEM_VEIN,
+  GUARD_TOWER,
+  PILE_OF_GEMS,
+  Room,
+  SOBER_DEMON,
+} from "../gamedata/room";
 import { reachedTurnLimit, turnsLeft } from "../turns";
 import { resistance, ResistancePlanner } from "./resistance";
+
+const GEM_PICKS = $items`Dwarvern mattock, Merkin digpick, Dwarvish War Mattock`;
 
 export function visitPois(labyrinth: Labyrinth, targets: string[]) {
   labyrinth.loadPileResist();
@@ -42,6 +54,11 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
         !labyrinth.isLocked(room) &&
         matchesElementArg(room),
     );
+
+  if (rooms.some((room) => room.poiType === GEM_VEIN) && !equipGemVeinTool()) {
+    return;
+  }
+
   const planner = new ResistancePlanner();
 
   if (rooms.some((room) => room.poiType === PILE_OF_GEMS)) {
@@ -82,6 +99,10 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
         }
 
         continue;
+      }
+
+      if (room.poiType === GEM_VEIN && !equipGemVeinTool()) {
+        return;
       }
 
       const needsVisit = () =>
@@ -162,6 +183,25 @@ export function visitPois(labyrinth: Labyrinth, targets: string[]) {
       }
     }
   }
+}
+
+function equipGemVeinTool(): boolean {
+  if (args.nopick || GEM_PICKS.includes(equippedItem($slot`weapon`))) {
+    return true;
+  }
+
+  const tool = GEM_PICKS.find((tool) => have(tool) && canEquip(tool));
+
+  if (tool !== undefined && equip($slot`weapon`, tool)) {
+    return true;
+  }
+
+  print(
+    `For optimal reasons, a 'Gem Vein' needs one of ${GEM_PICKS.join(", ")} in your weapon slot, but we couldn't equip one. Use 'nopick' to go ahead anyways.`,
+    "red",
+  );
+
+  return false;
 }
 
 function printWantedDrinks(labyrinth: Labyrinth, demons: Room[]) {

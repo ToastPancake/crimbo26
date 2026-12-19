@@ -42,6 +42,9 @@ export const args = Args.create(
     nofetch: Args.flag({
       help: "If using this flag, doesn't fetch cached pile resists from https://crimbo26.lib.co.nz/piles.json or demon drinks from https://crimbo26.lib.co.nz/sober.json",
     }),
+    nopick: Args.flag({
+      help: "Don't require a Dwarvern mattock, Merkin digpick or Dwarvish War Mattock in the weapon slot when visiting a Gem Vein",
+    }),
     dump: Args.flag({
       help: "Dumps all known POI into crimbo26_poi_dump.tsv",
     }),
