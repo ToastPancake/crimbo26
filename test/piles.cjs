@@ -1,0 +1,58 @@
+const vm=require('node:vm'),fs=require('fs'),assert=require('node:assert/strict');
+let files={},logs=[],visits=[],taken=[],choice=false,pos,turns=0,charge=false;
+const names=['Hot','Cold','Stench','Sleaze','Spooky','Cold','Hot'];
+const rooms=names.map((n,i)=>[666*1333+666+i,[2,3,4,6,5,3,2][i],0,7,'Pile of '+n+' Gems',i===6?1:0,'']);
+const obj={fileToBuffer:p=>files[p]||'',bufferToFile:(s,p)=>{files[p]=s;return true},appendBufferToFile:()=>true,handlingChoice:()=>choice,currentRound:()=>0,myTurncount:()=>turns,myAdventures:()=>100-turns,print:s=>logs.push(s),printHtml:s=>logs.push(s),getProperty:()=>'',abort:s=>{throw Error(s)},visitUrl:u=>{
+if(u.includes('action=updates'))return JSON.stringify({rooms,spent:[rooms[5][0]],towersused:[],towers:{1:[0,0]},seq:1,protos:{},more:false});
+if(u.includes('action=leave')){choice=false;return ''}
+if(!u.includes('action=poi'))throw Error(u);
+pos=Number(u.split('pos=')[1].split(',')[0]);visits.push(pos);choice=true;if(charge)turns++;
+return pos===3?'Already passed':'(requires <b>'+[5,20,12,0,12][pos]+'</b>&nbsp;'+names[pos]+' resistance)';
+},runChoice:n=>{assert.equal(n,1);taken.push(pos);turns++}};
+function run(s){visits=[];taken=[];const exports={};let ctx={module:{exports},exports,require:()=>new Proxy(obj,{get:(o,k)=>o[k]??new Proxy(function(){return ''},{get:()=>()=>({})})})};vm.runInNewContext(fs.readFileSync('built/scripts/crimbohell.js','utf8'),ctx);ctx.module.exports.main(s)}
+function preview(s,g,t){
+ logs=[]; const before=turns;run(s);assert.equal(turns,before);assert.deepEqual(visits,[]);assert.deepEqual(taken,[]);
+ assert(logs.includes('Estimated total: '+g+' gems, '+t+(t===1?' turn':' turns')+'. No turns spent.'),logs.join('\n'))
+}
+obj.numericModifier=()=>30;
+let downloads = 0;
+const visit = obj.visitUrl;
+obj.visitUrl = url => {
+  if (!url.startsWith("https://")) return visit(url);
+  downloads++;
+  return JSON.stringify({ piles: [{ x: 1, y: 0, resist: 10 }] });
+};
+preview('',0,0);
+preview('fetch nofetch',0,0);
+assert.equal(downloads, 0);
+preview('fetch',20,1);
+assert.equal(downloads, 1);
+preview('',0,0);
+assert.throws(()=>run('autores'), /only with visit/);
+run('scan');assert.deepEqual(visits,[4,3,2,1,0]);assert.deepEqual(taken,[]);assert.equal(turns,0);
+run('scan');assert.deepEqual(visits,[3]);
+preview('',98,4);preview('element=cold',40,1);
+preview('turns=2',64,2);preview('turns=-99',40,1);preview('turns=0',0,0);preview('minres=12',88,3);preview('targetpoi="Hot Gems"',10,1);
+obj.numericModifier=n=>n==='Cold Resistance'?19:12;
+preview('',58,3);preview('turns=1',24,1);
+run('farm=abc');assert.deepEqual(visits,[]);assert(logs.includes("Add visit to spend turns farming."));
+run('visit');assert.deepEqual(taken,[1,4,2,0,3]);run('visit minres=12');assert.deepEqual(taken,[1,4,2]);run('visit turns=2');assert.deepEqual(taken,[1,4]);run('visit targetpoi="Hot Gems" minres=10');assert.deepEqual(visits,[]);
+const commands = [];
+// Libram uses KoLmafia's array overload for plural template tags.
+obj.Slot = class Slot { static get(value) { return value; } };
+obj.Effect = class Effect {
+  static get(value) { return Array.isArray(value) ? value.map(() => new this()) : new this(); }
+};
+obj.haveEffect = () => 0;
+obj.maximize = () => { throw new Error("maximizer interrupted"); };
+obj.cliExecute = cmd => { commands.push(cmd); return true; };
+obj.numericModifier = () => 30;
+run("visit autores minres=12 turns=1 noburn");
+assert.deepEqual(taken, [1]);
+assert.deepEqual(commands, ["checkpoint", "outfit checkpoint"]);
+commands.length = 0;
+obj.numericModifier = () => 0;
+assert.throws(() => run("visit autores minres=12 turns=1 noburn"), /maximizer interrupted/);
+assert.deepEqual(taken, []);
+assert.deepEqual(commands, ["checkpoint", "outfit checkpoint"]);
+charge=true;assert.throws(()=>run('scan'),/count changed/);

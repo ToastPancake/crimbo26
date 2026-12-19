@@ -81,17 +81,18 @@ export function chooseGear(stack: boolean, log: Log): Gear | null {
   const old = gear();
   const none = Item.get("none");
   const base = Item.get("7-Foot Dwarven mattock");
+  const tools = [base, Item.get("Mer-kin digpick"), Item.get("dwarvish war mattock")];
   const plans: Gear[] = [];
   if (!stack) {
-    if (old.main !== base && (!itemAmount(base) || !canEquip(base))) return null;
-    return { ...old, main: base, off: none };
+    const main = tools.find(tool => old.main === tool ||
+      ((itemAmount(tool) > 0 || old.off === tool) && canEquip(tool)));
+    return main ? { ...old, main, off: none } : null;
   }
 
   const hand = Familiar.get("Disembodied Hand");
   const useHand = haveFamiliar(hand);
   const handItem = useHand ? familiarEquippedEquipment(hand) : none;
   const dual = haveSkill(Skill.get("Double-Fisted Skull Smashing"));
-  const tools = [base, Item.get("Mer-kin digpick"), Item.get("dwarvish war mattock")];
   const copies = (tool: Item) => itemAmount(tool) +
     [old.main, old.off, handItem].filter((i) => i === tool).length;
   const oneHanded = tools.filter((item) => copies(item) > 0 && weaponHands(item) === 1);
