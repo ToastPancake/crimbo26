@@ -1663,7 +1663,7 @@ var Labyrinth = /* @__PURE__ */ (function() {
     var more = true;
     while (more) {
       var json = JSON.parse(
-        (0, import_kolmafia2.visitUrl)(`crimbo26.php?action=updates&since=${this.seq}`, false)
+        (0, import_kolmafia2.visitUrl)(`crimbo26.php?action=updates&since=${this.seq}&mine=1`, false)
       );
       var newLines = "";
       for (var _i = 0, _arr = json.rooms; _i < _arr.length; _i++) {
@@ -1676,9 +1676,7 @@ var Labyrinth = /* @__PURE__ */ (function() {
       Object.assign(this.protos, json.protos);
       this.seq = json.seq;
       this.towers = json.towers ?? this.towers;
-      if (json.spent || json.towersused) {
-        this.used = [].concat(_toConsumableArray2(json.spent ?? []), _toConsumableArray2(json.towersused ?? []));
-      }
+      this.used = json.spent ?? this.used;
       more = json.more;
       (0, import_kolmafia2.bufferToFile)(
         JSON.stringify({ seq: this.seq, protos: this.protos }),
