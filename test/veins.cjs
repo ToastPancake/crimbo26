@@ -36,7 +36,11 @@ const mafia = {
   availableChoiceOptions:()=>variant==="emptyOptions" && visits.length<=2 ? {} : ({1:"Leave",2:variant==="pickaxe"?"Use a pickaxe":"Mine the Vein (1 Adventure)"}),
   visitUrl:u=>{
     calls++;
-    if(u.includes("action=updates"))return JSON.stringify({rooms,spent:[id(30)],towersused:[],towers:{9:[0,0]},seq:1,protos:{},more:false});
+    if(u.includes("action=updates")) {
+      assert(u.includes("&mine=1"));
+      if(variant==="paged" && u.endsWith("since=1&mine=1")) return JSON.stringify({rooms:[],seq:2,towersused:[],more:false});
+      return JSON.stringify({rooms,spent:variant==="paged" ? [id(30),id(-20)] : [id(30)],towersused:[],towers:{9:[0,0]},seq:1,protos:{},more:variant==="paged"});
+    }
     if(u.includes("action=leave")){choice=false;return "";}
     assert(u.includes("action=poi"));
     visits.push(u.split("pos=")[1]);
@@ -81,6 +85,10 @@ assert.throws(()=>run('targetpoi="A Giant Vein of Gems" visit'),/Unknown argumen
 ownHand=true;dual=true;
 const command="diamonds stack visit noburn demonprice=0";
 let before=count;
+variant="paged";
+run(command+" turns=1");
+assert.deepEqual(visits,["4,0"]);
+before=count;
 variant="transient";
 run(command+" turns=1");
 assert.deepEqual(visits,["-20,0","-20,0"]);
