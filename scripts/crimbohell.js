@@ -947,14 +947,6 @@ var args = Args.create(
   "crimbo_26",
   "Preview or collect elemental gem piles and Hell diamonds. Add visit to spend turns.",
   {
-    demonprice: Args.number({
-      help: "Maximum Meat per Sober Demon drink. Set to 0 to skip demons.",
-      default: 100
-    }),
-    demonbuy: Args.boolean({
-      help: "Use this flag to tell the script to buy the needed item for the demon",
-      default: false
-    }),
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set"
     }),
@@ -966,12 +958,8 @@ var args = Args.create(
       help: "Show logged diamond vein yields by gear and distance, without contacting the map.",
       setting: ""
     }),
-    diamondvalue: Args.number({
-      help: "Optional Meat per diamond for the demon vs vein comparison.",
-      setting: ""
-    }),
     diamonds: Args.flag({
-      help: "Try affordable neutral Sober Demons first, then ordinary neutral Gem Veins with a mining tool.",
+      help: "Mine ordinary neutral Gem Veins with a mining tool.",
       setting: ""
     }),
     element: Args.string({
@@ -983,7 +971,7 @@ var args = Args.create(
       setting: ""
     }),
     fetch: Args.flag({
-      help: "Fill missing pile requirements or neutral demon drink requests from crimbo26.lib.co.nz for this run only.",
+      help: "Fill missing pile requirements from crimbo26.lib.co.nz for this run only.",
       setting: ""
     }),
     nofetch: Args.flag({
@@ -1624,7 +1612,7 @@ var Labyrinth = /* @__PURE__ */ (function() {
     _defineProperty2(
       this,
       "used",
-      []
+      /* @__PURE__ */ new Set()
     );
     _defineProperty2(
       this,
@@ -1676,16 +1664,23 @@ var Labyrinth = /* @__PURE__ */ (function() {
       Object.assign(this.protos, json.protos);
       this.seq = json.seq;
       this.towers = json.towers ?? this.towers;
-      this.used = json.spent ?? this.used;
+      if (json.spent) this.used = new Set(json.spent);
       more = json.more;
       (0, import_kolmafia2.bufferToFile)(
         JSON.stringify({ seq: this.seq, protos: this.protos }),
         STATE_FILE
       );
     }
+  } }, { key: "matchingRooms", value: function matchingRooms(matches) {
+    var rooms = [];
+    this.rooms.forEach((room) => {
+      if (matches(room)) rooms.push(room);
+    });
+    return rooms;
   } }, { key: "sortedRooms", value: function sortedRooms() {
+    var rooms = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : _toConsumableArray2(this.rooms.values());
     var distance = (r) => r.x * r.x + r.y * r.y;
-    return _toConsumableArray2(this.rooms.values()).sort((a, b) => distance(b) - distance(a));
+    return rooms.sort((a, b) => distance(b) - distance(a));
   } }, { key: "isDiamondVein", value: function isDiamondVein(room) {
     return room.poiType === 3 && Number.isInteger(room.raw[1]) && room.element === "physical" && !this.isLocked(room) && !this.isUsed(room);
   } }, { key: "poiName", value: function poiName(room) {
@@ -1713,7 +1708,7 @@ var Labyrinth = /* @__PURE__ */ (function() {
     }
     return false;
   } }, { key: "isUsed", value: function isUsed(room) {
-    return this.used.includes(room.id);
+    return this.used.has(room.id);
   } }]);
 })();
 
@@ -2204,14 +2199,13 @@ function scanPiles(map, elements2) {
   var found = 0;
   var cached = 0;
   var unknown = 0;
-  var rooms = map.sortedRooms();
-  var piles = rooms.filter((room2) => elements2.has(room2.element) && isPile(map, room2));
+  var piles = map.matchingRooms((room2) => room2.poiType === 7 && elements2.has(room2.element) && isPile(map, room2));
   var unused = piles.filter((room2) => !map.isUsed(room2));
-  var available = unused.filter((room2) => !map.isLocked(room2));
+  var available = map.sortedRooms(unused.filter((room2) => !map.isLocked(room2)));
   var cache = withShared(map, local, available);
-  (0, import_kolmafia6.print)("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " + (piles.length - unused.length) + " used, " + (unused.length - available.length) + " locked, " + available.length + " to check.");
+  (0, import_kolmafia6.print)("Map: " + map.rooms.size + " rooms, " + piles.length + " gem piles, " + (piles.length - unused.length) + " used, " + (unused.length - available.length) + " locked, " + available.length + " to check.");
   if (!piles.length) {
-    var examples = rooms.filter((room2) => /gem|pile/i.test(map.poiName(room2))).slice(0, 5).map((room2) => room2.poiType + " " + map.poiName(room2));
+    var examples = map.matchingRooms((room2) => /gem|pile/i.test(map.poiName(room2))).slice(0, 5).map((room2) => room2.poiType + " " + map.poiName(room2));
     (0, import_kolmafia6.print)("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
     return;
   }
@@ -2325,19 +2319,23 @@ function printStop(map, room, cache, label) {
     (0, import_kolmafia7.print)(line);
 }
 function orderedTargets(map, piles, cache) {
-  var rank = (room) => requirement(cache, pileKey(map, room));
-  piles.sort((a, b) => rank(b) - rank(a) || a.element.localeCompare(b.element));
+  var ranked = piles.map((room) => ({
+    room,
+    rank: requirement(cache, pileKey(map, room)),
+    distance: room.x ** 2 + room.y ** 2
+  }));
+  ranked.sort((a, b) => b.rank - a.rank || a.room.element.localeCompare(b.room.element) || b.distance - a.distance);
   if (!args.visit) {
-    estimatePiles(map, piles, cache);
+    estimatePiles(map, ranked.map((entry) => entry.room), cache);
     return [];
   }
   if (args.minres !== void 0) {
     var minimum = args.minres;
-    var selected = piles.filter((room) => rank(room) >= minimum);
+    var selected = ranked.filter((entry) => entry.rank >= minimum).map((entry) => entry.room);
     (0, import_kolmafia7.print)("Matching gem piles: " + selected.length + " of " + piles.length);
     return selected;
   }
-  return piles;
+  return ranked.map((entry) => entry.room);
 }
 function estimatePiles(map, piles, cache) {
   var unlimited = args.maxres || args.list && !args.currentres;
@@ -3839,13 +3837,31 @@ function _arrayLikeToArray9(r, a) {
   return n;
 }
 function visitPiles(map, elements2) {
-  var candidates = map.sortedRooms().filter(
-    (room2) => elements2.has(room2.element) && isPile(map, room2) && !map.isUsed(room2) && !map.isLocked(room2)
+  var candidates = map.matchingRooms(
+    (room2) => room2.poiType === 7 && elements2.has(room2.element) && isPile(map, room2) && !map.isUsed(room2) && !map.isLocked(room2)
   );
   var local = readRequirements();
   var cache = withShared(map, local, candidates);
   var rooms = orderedTargets(map, candidates, cache);
-  if (!args.visit || !rooms.length || reachedTurnLimit()) return;
+  if (!args.visit) return;
+  var start = (0, import_kolmafia13.myTurncount)();
+  var gems = ["Hell ruby", "Hell sapphire", "Hell emerald", "Hell hematite", "Hell amethyst"].map((name) => import_kolmafia13.Item.get(name));
+  var amounts = gems.map((item) => (0, import_kolmafia13.itemAmount)(item));
+  var initial = amounts;
+  var examined = 0;
+  var collected = 0;
+  var skipped = 0;
+  function summary2() {
+    (0, import_kolmafia13.print)("Piles collected: " + collected + " | Unreachable: " + skipped + " | Unavailable or unconfirmed: " + (examined - collected - skipped) + " | Remaining (untried): " + (rooms.length - examined));
+    var total = 0;
+    gems.forEach((item, index) => {
+      var gained = (0, import_kolmafia13.itemAmount)(item) - initial[index];
+      if (gained) (0, import_kolmafia13.print)(item + ": " + gained);
+      total += gained;
+    });
+    (0, import_kolmafia13.print)("Total gems: " + total + ". Turns spent: " + ((0, import_kolmafia13.myTurncount)() - start) + ".", "blue");
+  }
+  if (!rooms.length || reachedTurnLimit()) return summary2();
   ensureFree();
   var planner = args.autores ? new ResistancePlanner() : void 0;
   var original = (0, import_kolmafia13.myFamiliar)();
@@ -3855,7 +3871,6 @@ function visitPiles(map, elements2) {
       planner.wearAllRes();
     }
     var lastBurnCheck = -1;
-    var skipped = 0;
     var _iterator = _createForOfIteratorHelper9(
       rooms
     ), _step;
@@ -3867,7 +3882,14 @@ function visitPiles(map, elements2) {
           lastBurnCheck = (0, import_kolmafia13.myTurncount)();
           burnExcessMp();
         }
-        if (visitRoom(map, room, local, cache, planner) === false) skipped++;
+        examined++;
+        if (visitRoom(map, room, local, cache, planner) === false) {
+          skipped++;
+        } else {
+          var next = gems.map((item) => (0, import_kolmafia13.itemAmount)(item));
+          if (next.some((n, index) => n > amounts[index])) collected++;
+          amounts = next;
+        }
         ensureFree();
       }
     } catch (err) {
@@ -3875,7 +3897,6 @@ function visitPiles(map, elements2) {
     } finally {
       _iterator.f();
     }
-    if (skipped) (0, import_kolmafia13.print)("Unreachable piles skipped: " + skipped + ". Use list for details.");
   } finally {
     if (planner) {
       try {
@@ -3884,6 +3905,7 @@ function visitPiles(map, elements2) {
         if (!(0, import_kolmafia13.cliExecute)("outfit checkpoint")) (0, import_kolmafia13.print)("Could not restore outfit.", "red");
       }
     }
+    summary2();
   }
 }
 function ensureFree() {
@@ -3926,50 +3948,7 @@ function visitRoom(map, room, local, cache, planner) {
 }
 
 // src/actions/diamonds.ts
-var import_kolmafia16 = require("kolmafia");
-
-// src/actions/demons.ts
 var import_kolmafia14 = require("kolmafia");
-function shouldFeedDemon(page, room) {
-  var cap = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : args.demonprice;
-  if (cap <= 0) return false;
-  var match = page.match(/descitem\((\d+)\)/);
-  if (!match) {
-    (0, import_kolmafia14.print)(
-      `Couldn't figure out what the demon at ${room.pos} wants`,
-      "red"
-    );
-    return false;
-  }
-  var item = (0, import_kolmafia14.descToItem)(match[1]);
-  if (!(item.inebriety > 0)) {
-    (0, import_kolmafia14.print)("Unrecognized booze request at " + room.pos + ". Skipping.", "gray");
-    return false;
-  }
-  var price = (0, import_kolmafia14.mallPrice)(item);
-  if (!(price > 0 && price <= cap)) {
-    if (args.list) (0, import_kolmafia14.print)(
-      `Demon wants ${item} (price ${price}, cap ${cap}). Skipping`,
-      "gray"
-    );
-    return false;
-  }
-  if ((0, import_kolmafia14.itemAmount)(item) === 0) {
-    if (args.demonbuy) {
-      var result = (0, import_kolmafia14.buy)(item, 1, cap);
-      if (result && (0, import_kolmafia14.itemAmount)(item) > 0) {
-        (0, import_kolmafia14.print)(`Demon wanted ${item} which you now have...`, "gray");
-        return true;
-      }
-    }
-    if (args.list) (0, import_kolmafia14.print)(`Demon wants ${item} but you don't have any, skipping`, "gray");
-    return false;
-  }
-  return true;
-}
-
-// src/actions/drinks.ts
-var import_kolmafia15 = require("kolmafia");
 function _slicedToArray4(r, e) {
   return _iterableToArrayLimit4(r, e) || _unsupportedIterableToArray10(r, e) || _nonIterableRest4();
 }
@@ -3995,21 +3974,6 @@ function _iterableToArrayLimit4(r, l) {
         if (f) throw n;
       }
     }
-    return o;
-  }
-}
-function _toConsumableArray6(r) {
-  var a = _iterableToArray6(r);
-  return a === r ? _arrayLikeToArray10(r) : a || _unsupportedIterableToArray10(r) || _nonIterableSpread6();
-}
-function _nonIterableSpread6() {
-  throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-}
-function _iterableToArray6(r) {
-  var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
-  if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r;
-  if (null != e) {
-    for (var t, o = [], a = e.call(r); !(t = a.next()).done; ) o.push(t.value);
     return o;
   }
 }
@@ -4059,155 +4023,133 @@ function _arrayLikeToArray10(r, a) {
   for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
   return n;
 }
-var FILE2 = "crimbo26_demon_drinks.json";
-var URL = "https://crimbo26.lib.co.nz/sober.json";
-function readLocal() {
-  var raw = (0, import_kolmafia15.fileToBuffer)(FILE2);
-  if (!raw) return {};
-  var data = JSON.parse(raw);
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid " + FILE2);
-  return data;
-}
-function booze(id) {
-  if (!id || !/^\d+$/.test(id)) return;
-  var item = (0, import_kolmafia15.descToItem)(String(id));
-  return item && item.inebriety > 0 ? item : void 0;
-}
-function shared(rooms, local) {
-  if (!args.fetch || args.nofetch || !rooms.some((room) => !local[room.pos])) return {};
-  var positions = new Set(rooms.map((room) => room.pos));
-  var hints = {};
+function diamondVeins(map) {
+  if (args.turns !== void 0 && !Number.isSafeInteger(args.turns)) throw new Error("Use whole-number turns.");
+  var veins = map.matchingRooms((room) => map.isDiamondVein(room));
+  var log = readVeins();
+  var plan = chooseGear(!!args.stack, log);
+  var rate = plan ? estimate(log, plan) : 4.5;
+  var budget = turnBudget();
+  var planned = plan ? Math.min(veins.length, budget) : 0;
+  (0, import_kolmafia14.print)(veins.length + " available neutral Gem Veins. Giant veins excluded.", "blue");
+  if (planned && (args.visit || args.list)) map.sortedRooms(veins);
+  (0, import_kolmafia14.print)(plan ? "Vein gear: " + describe(plan) + " (~" + rate.toFixed(2) + " diamonds/turn)" : "No eligible mining gear. Veins excluded from estimate.");
+  if (!args.visit) {
+    (0, import_kolmafia14.print)("Veins alone: ~" + planned * rate + " diamonds in " + planned + " turns.");
+    if (args.list) {
+      veins.slice(0, planned).forEach((room, i) => printStop(map, room, {}, "Vein #" + (i + 1)));
+    }
+    (0, import_kolmafia14.print)("Preview only. Add visit to collect.");
+    return;
+  }
+  if ((0, import_kolmafia14.handlingChoice)() || (0, import_kolmafia14.currentRound)() > 0) throw new Error("Finish your current encounter first.");
+  var diamond = import_kolmafia14.Item.get("Hell diamond");
+  var start = (0, import_kolmafia14.myTurncount)();
+  var initial = (0, import_kolmafia14.itemAmount)(diamond);
+  var lastBurn = -1;
+  var completed = 0;
+  var examined = 0;
+  var skippedVeins = 0;
   try {
-    var rows = JSON.parse((0, import_kolmafia15.visitUrl)(URL, false)).demons;
-    if (!Array.isArray(rows)) throw new Error("Invalid demon list");
-    var _iterator = _createForOfIteratorHelper10(
-      rows
-    ), _step;
-    try {
-      for (_iterator.s(); !(_step = _iterator.n()).done; ) {
-        var row = _step.value;
-        if (!row || !Number.isInteger(row.x) || !Number.isInteger(row.y)) continue;
-        var pos = row.x + "," + row.y;
-        if (positions.has(pos) && !local[pos] && /^\d+$/.test(String(row.descid))) {
-          hints[pos] = String(row.descid);
+    if (!budget || !veins.length) return;
+    if (!plan) throw new Error("No eligible tool. Equip a mattock or Mer-kin digpick.");
+    withGear(plan, () => {
+      var consecutiveEmpty = 0;
+      var _iterator = _createForOfIteratorHelper10(
+        veins
+      ), _step;
+      try {
+        var _loop = function _loop2() {
+          var room = _step.value;
+          if (reachedTurnLimit() || (0, import_kolmafia14.myAdventures)() <= 0) return 0;
+          if (lastBurn !== (0, import_kolmafia14.myTurncount)()) {
+            lastBurn = (0, import_kolmafia14.myTurncount)();
+            burnExcessMp();
+          }
+          var pos = room.pos;
+          var validate = () => {
+            var current = map.rooms.get(room.id);
+            if (!current || !map.isDiamondVein(current) || map.poiName(current) !== map.poiName(room)) {
+              throw new Error("Ineligible diamond vein at " + pos);
+            }
+            verifyGear(plan);
+          };
+          var turn = (0, import_kolmafia14.myTurncount)();
+          var adventures = (0, import_kolmafia14.myAdventures)();
+          examined++;
+          var submitted = false;
+          var _loop22 = function _loop23() {
+            validate();
+            if (args.list) printStop(map, room, {}, attempt ? "Retrying" : "Visiting");
+            try {
+              var page = (0, import_kolmafia14.visitUrl)("crimbo26.php?action=poi&pos=" + pos, false);
+              var options = (0, import_kolmafia14.handlingChoice)() ? (0, import_kolmafia14.availableChoiceOptions)() : {};
+              if ((0, import_kolmafia14.myTurncount)() !== turn || (0, import_kolmafia14.myAdventures)() !== adventures) {
+                throw new Error("Unexpected vein opening cost at " + pos);
+              }
+              var choices = Object.entries(options).filter(
+                (_ref) => {
+                  var _ref2 = _slicedToArray4(_ref, 2), label = _ref2[1];
+                  return /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) && !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label));
+                }
+              );
+              if (Object.keys(options).length > 0 && choices.length !== 1 || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page)) {
+                (0, import_kolmafia14.print)("No clear ordinary collection option at " + pos + ". Stopping. Options: " + JSON.stringify(options), "red");
+                return { v: { v: void 0 } };
+              }
+              if (!choices.length) return 0;
+              validate();
+              recordVein(log, room.x, room.y, () => {
+                submitted = true;
+                return (0, import_kolmafia14.runChoice)(Number(choices[0][0]));
+              });
+              return 1;
+            } finally {
+              (0, import_kolmafia14.visitUrl)("crimbo26.php?action=leave", false);
+              if (!submitted && ((0, import_kolmafia14.myTurncount)() !== turn || (0, import_kolmafia14.myAdventures)() !== adventures)) {
+                throw new Error("Unexpected vein opening or exit cost at " + pos);
+              }
+              if ((0, import_kolmafia14.handlingChoice)() || (0, import_kolmafia14.currentRound)() > 0) throw new Error("Unexpected encounter at " + pos);
+            }
+          }, _ret2;
+          for (var attempt = 0; attempt < 2; attempt++) {
+            _ret2 = _loop22();
+            if (_ret2 === 0) continue;
+            if (_ret2 === 1) break;
+            if (_ret2) return _ret2.v;
+          }
+          if (submitted) {
+            completed++;
+            consecutiveEmpty = 0;
+          } else {
+            skippedVeins++;
+            if (args.list || skippedVeins <= 3) (0, import_kolmafia14.print)("Skipping " + pos + " after two empty choice lists.", "gray");
+            if (++consecutiveEmpty >= 10) {
+              (0, import_kolmafia14.print)("10 consecutive unavailable veins. Stopping to avoid repeated requests.", "red");
+              return 0;
+            }
+          }
+        }, _ret;
+        for (_iterator.s(); !(_step = _iterator.n()).done; ) {
+          _ret = _loop();
+          if (_ret === 0) break;
+          if (_ret) return _ret.v;
         }
+      } catch (err) {
+        _iterator.e(err);
+      } finally {
+        _iterator.f();
       }
-    } catch (err) {
-      _iterator.e(err);
-    } finally {
-      _iterator.f();
-    }
-  } catch (_unused) {
-    (0, import_kolmafia15.print)("Shared demon data unavailable. Using local observations.", "gray");
-  }
-  return hints;
-}
-function planDrinks(rooms, cap, budget) {
-  var local = rooms.length ? readLocal() : {};
-  var hints = shared(rooms, local);
-  var prices = /* @__PURE__ */ new Map();
-  var offers = [];
-  var unknown = [];
-  var missing = /* @__PURE__ */ new Map();
-  var excluded = 0;
-  var _iterator2 = _createForOfIteratorHelper10(
-    rooms
-  ), _step2;
-  try {
-    for (_iterator2.s(); !(_step2 = _iterator2.n()).done; ) {
-      var room = _step2.value;
-      var _drink = booze(local[room.pos] ?? hints[room.pos]);
-      if (!_drink) {
-        unknown.push({ room, price: 0 });
-        continue;
-      }
-      if (!prices.has(_drink)) prices.set(_drink, (0, import_kolmafia15.mallPrice)(_drink));
-      var price = prices.get(_drink);
-      if (!(price > 0 && price <= cap)) {
-        excluded++;
-        continue;
-      }
-      if (!args.demonbuy && !(0, import_kolmafia15.itemAmount)(_drink)) {
-        missing.set(_drink, (missing.get(_drink) ?? 0) + 1);
-        continue;
-      }
-      offers.push({ room, drink: _drink, price });
-    }
-  } catch (err) {
-    _iterator2.e(err);
+    });
   } finally {
-    _iterator2.f();
+    reportVeins(log);
+    (0, import_kolmafia14.print)("Veins mined: " + completed + " | Unavailable: " + skippedVeins + " | Unconfirmed: " + (examined - completed - skippedVeins) + " | Remaining (untried): " + (veins.length - examined));
+    (0, import_kolmafia14.print)("Hell diamonds gained: " + ((0, import_kolmafia14.itemAmount)(diamond) - initial) + ". Turns spent: " + ((0, import_kolmafia14.myTurncount)() - start) + ".", "blue");
   }
-  offers.sort((a, b) => a.price - b.price || Number((0, import_kolmafia15.itemAmount)(b.drink) > 0) - Number((0, import_kolmafia15.itemAmount)(a.drink) > 0));
-  var reserved = /* @__PURE__ */ new Map();
-  var planned = [];
-  var cost = 0;
-  var value = 0;
-  for (var _i = 0, _offers = offers; _i < _offers.length; _i++) {
-    var offer = _offers[_i];
-    if (planned.length >= budget) break;
-    var drink = offer.drink;
-    var used = reserved.get(drink) ?? 0;
-    if (used >= (0, import_kolmafia15.itemAmount)(drink)) {
-      if (!args.demonbuy) continue;
-      cost += offer.price;
-    }
-    reserved.set(drink, used + 1);
-    value += offer.price;
-    planned.push(offer);
-  }
-  if (rooms.length) {
-    (0, import_kolmafia15.print)("Known trades within budget: " + planned.length + " (~" + value + " Meat of booze, ~" + cost + " Meat to buy). Unknown requests: " + unknown.length + ". Over cap or unpriced: " + excluded + ".");
-    if (missing.size) {
-      (0, import_kolmafia15.print)("Missing drinks (up to 10 cheapest within cap): " + _toConsumableArray6(missing).sort((_ref, _ref2) => {
-        var _ref3 = _slicedToArray4(_ref, 1), a = _ref3[0];
-        var _ref4 = _slicedToArray4(_ref2, 1), b = _ref4[0];
-        return prices.get(a) - prices.get(b);
-      }).slice(0, 10).map((_ref5) => {
-        var _ref6 = _slicedToArray4(_ref5, 2), drink2 = _ref6[0], n = _ref6[1];
-        return n + "x " + drink2 + " (" + prices.get(drink2) + " Meat)";
-      }).join(", "));
-    }
-  }
-  function observe(room2, page) {
-    var _page$match;
-    var id = (_page$match = page.match(/descitem\((\d+)\)/)) === null || _page$match === void 0 ? void 0 : _page$match[1];
-    if (!id || local[room2.pos] === id || !booze(id)) return;
-    local[room2.pos] = id;
-    if (!(0, import_kolmafia15.bufferToFile)(JSON.stringify(local), FILE2)) throw new Error("Cannot save " + FILE2);
-  }
-  return { route: offers.concat(unknown), planned, unknown, observe };
 }
 
-// src/actions/diamonds.ts
-function _slicedToArray5(r, e) {
-  return _iterableToArrayLimit5(r, e) || _unsupportedIterableToArray11(r, e) || _nonIterableRest5();
-}
-function _nonIterableRest5() {
-  throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-}
-function _iterableToArrayLimit5(r, l) {
-  var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
-  if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r;
-  if (null != t) {
-    var e, n, i, a, o = [], u = true, f = false;
-    try {
-      if (i = (t = t.call(r)).next, 0 === l) {
-        if (Object(t) !== t) return;
-        u = false;
-      } else for (; !(u = (e = i.call(t)).done) && (o.push(e.value), o.length !== l); u = true) ;
-    } catch (r2) {
-      f = true, n = r2;
-    } finally {
-      try {
-        if (!u && null != (a = t.return) && (a = a.call(t), Object(a) !== a)) return;
-      } finally {
-        if (f) throw n;
-      }
-    }
-    return o;
-  }
-}
+// src/actions/zones.ts
+var import_kolmafia15 = require("kolmafia");
 function _createForOfIteratorHelper11(r, t) {
   var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
   if (!e) {
@@ -4254,252 +4196,6 @@ function _arrayLikeToArray11(r, a) {
   for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
   return n;
 }
-function diamondVeins(map) {
-  if (args.turns !== void 0 && !Number.isSafeInteger(args.turns)) throw new Error("Use whole-number turns.");
-  var neutral = map.sortedRooms().filter(
-    (room2) => room2.element === "physical" && !map.isLocked(room2) && !map.isUsed(room2)
-  );
-  var veins = neutral.filter((room2) => map.isDiamondVein(room2));
-  var log = readVeins();
-  var plan = chooseGear(!!args.stack, log);
-  var rate = plan ? estimate(log, plan) : 4.5;
-  var cap = args.demonprice;
-  if (plan && veins.length) {
-    if (rate >= 5) cap = 0;
-    else if (args.diamondvalue !== void 0) {
-      cap = Math.min(cap, Math.ceil((5 - rate) * args.diamondvalue) - 1);
-    }
-  }
-  var demons = cap > 0 ? neutral.filter((room2) => Number(room2.poiType) === 5) : [];
-  var budget = turnBudget();
-  var drinks = planDrinks(demons, cap, budget);
-  var trades = drinks.planned.length;
-  var fallback = plan ? Math.min(veins.length, budget) : 0;
-  var backups = Math.min(fallback, budget - trades);
-  var best = trades * 5 + backups * rate;
-  (0, import_kolmafia16.print)(veins.length + " available neutral Gem Veins. Shared neutral Sober Demon candidates: " + demons.length + ". Giant veins excluded.", "blue");
-  (0, import_kolmafia16.print)(plan ? "Vein gear: " + describe(plan) + " (~" + rate.toFixed(2) + " diamonds/turn)" : "No eligible mining gear. Veins excluded from estimate.");
-  if (cap === 0) (0, import_kolmafia16.print)("Skipping Sober Demons for this route.");
-  if (demons.length) {
-    (0, import_kolmafia16.print)("First try drinks up to " + cap + " Meat (" + (args.demonbuy ? "purchases enabled" : "inventory only") + "). Shared trades may disappear.");
-  }
-  if (!args.visit) {
-    (0, import_kolmafia16.print)("Veins alone: ~" + fallback * rate + " diamonds in " + fallback + " turns.");
-    if (trades) (0, import_kolmafia16.print)("With " + trades + " successful trades: ~" + best + " diamonds in " + (trades + backups) + " turns.");
-    if (args.list) {
-      drinks.planned.forEach((_ref, i) => {
-        var room2 = _ref.room, drink2 = _ref.drink, price = _ref.price;
-        return printStop(map, room2, {}, "Candidate #" + (i + 1) + " " + drink2 + " (" + price + " Meat)");
-      });
-      drinks.unknown.slice(0, budget - trades).forEach((_ref2) => {
-        var room2 = _ref2.room;
-        return printStop(map, room2, {}, "Unknown drink, excluded from estimate");
-      });
-      veins.slice(0, fallback).forEach((room2, i) => printStop(map, room2, {}, "Fallback #" + (i + 1)));
-    }
-    (0, import_kolmafia16.print)("Preview only. Add visit to check requests and collect.");
-    return;
-  }
-  if (!budget || !drinks.route.length && !veins.length) return;
-  if ((0, import_kolmafia16.handlingChoice)() || (0, import_kolmafia16.currentRound)() > 0) throw new Error("Finish your current encounter first.");
-  var diamond = import_kolmafia16.Item.get("Hell diamond");
-  var start = (0, import_kolmafia16.myTurncount)();
-  var initial = (0, import_kolmafia16.itemAmount)(diamond);
-  var lastBurn = -1;
-  var completed = 0;
-  var checked = 0;
-  var skippedVeins = 0;
-  try {
-    var _iterator = _createForOfIteratorHelper11(
-      drinks.route
-    ), _step;
-    try {
-      for (_iterator.s(); !(_step = _iterator.n()).done; ) {
-        var _step$value = _step.value, room = _step$value.room, drink = _step$value.drink;
-        if (reachedTurnLimit() || (0, import_kolmafia16.myAdventures)() <= 0) break;
-        if (drink && !args.demonbuy && !(0, import_kolmafia16.itemAmount)(drink)) continue;
-        checked++;
-        var before = (0, import_kolmafia16.myTurncount)();
-        var adv = (0, import_kolmafia16.myAdventures)();
-        if (lastBurn !== before) {
-          burnExcessMp();
-          lastBurn = before;
-        }
-        if (args.list) printStop(map, room, {}, "Checking");
-        var pos = room.pos;
-        var url = "crimbo26.php?action=poi&pos=" + pos;
-        try {
-          var page = (0, import_kolmafia16.visitUrl)(url, false);
-          var offer = (0, import_kolmafia16.handlingChoice)() ? (0, import_kolmafia16.availableChoiceOptions)()[1] : "";
-          if (before !== (0, import_kolmafia16.myTurncount)() || adv !== (0, import_kolmafia16.myAdventures)()) throw new Error("Unexpected demon opening cost at " + pos);
-          if (offer && !/leave|walk away/i.test(offer)) drinks.observe(room, page);
-          if (offer && !/leave|walk away/i.test(offer) && shouldFeedDemon(page, room, cap)) {
-            var _current$match, _page$match;
-            var current = (0, import_kolmafia16.handlingChoice)() ? page : (0, import_kolmafia16.visitUrl)(url, false);
-            var option = (0, import_kolmafia16.handlingChoice)() ? (0, import_kolmafia16.availableChoiceOptions)()[1] : "";
-            if (before === (0, import_kolmafia16.myTurncount)() && adv === (0, import_kolmafia16.myAdventures)() && !reachedTurnLimit() && option && !/leave|walk away/i.test(option) && ((_current$match = current.match(/descitem\((\d+)\)/)) === null || _current$match === void 0 ? void 0 : _current$match[1]) === ((_page$match = page.match(/descitem\((\d+)\)/)) === null || _page$match === void 0 ? void 0 : _page$match[1])) {
-              if (args.list) printStop(map, room, {}, "Trading");
-              (0, import_kolmafia16.runChoice)(1);
-            }
-          }
-        } finally {
-          (0, import_kolmafia16.visitUrl)("crimbo26.php?action=leave", false);
-        }
-        var spent = (0, import_kolmafia16.myTurncount)() - before;
-        if ((0, import_kolmafia16.handlingChoice)() || (0, import_kolmafia16.currentRound)() > 0 || spent < 0 || spent > 1) {
-          throw new Error("Unexpected Sober Demon result at " + pos + ". Stopping.");
-        }
-        if (spent === 1) completed++;
-      }
-    } catch (err) {
-      _iterator.e(err);
-    } finally {
-      _iterator.f();
-    }
-    if (!veins.length || reachedTurnLimit() || (0, import_kolmafia16.myAdventures)() <= 0) return;
-    if (!plan) throw new Error("No eligible tool. Equip a mattock or Mer-kin digpick.");
-    withGear(plan, () => {
-      var consecutiveEmpty = 0;
-      var _iterator2 = _createForOfIteratorHelper11(
-        veins
-      ), _step2;
-      try {
-        var _loop = function _loop2() {
-          var room2 = _step2.value;
-          if (reachedTurnLimit() || (0, import_kolmafia16.myAdventures)() <= 0) return 0;
-          if (lastBurn !== (0, import_kolmafia16.myTurncount)()) {
-            lastBurn = (0, import_kolmafia16.myTurncount)();
-            burnExcessMp();
-          }
-          var pos2 = room2.pos;
-          var validate = () => {
-            var current2 = map.rooms.get(room2.id);
-            if (!current2 || !map.isDiamondVein(current2) || map.poiName(current2) !== map.poiName(room2)) {
-              throw new Error("Ineligible diamond vein at " + pos2);
-            }
-            verifyGear(plan);
-          };
-          var turn = (0, import_kolmafia16.myTurncount)();
-          var adventures = (0, import_kolmafia16.myAdventures)();
-          var submitted = false;
-          var _loop22 = function _loop23() {
-            validate();
-            if (args.list) printStop(map, room2, {}, attempt ? "Retrying" : "Visiting");
-            try {
-              var page2 = (0, import_kolmafia16.visitUrl)("crimbo26.php?action=poi&pos=" + pos2, false);
-              var options = (0, import_kolmafia16.handlingChoice)() ? (0, import_kolmafia16.availableChoiceOptions)() : {};
-              if ((0, import_kolmafia16.myTurncount)() !== turn || (0, import_kolmafia16.myAdventures)() !== adventures) {
-                throw new Error("Unexpected vein opening cost at " + pos2);
-              }
-              var choices = Object.entries(options).filter(
-                (_ref3) => {
-                  var _ref4 = _slicedToArray5(_ref3, 2), label = _ref4[1];
-                  return /\b(mine|dig|gather|collect|pick up)\b/i.test(String(label)) && !/pick[ -]?axe|crimbonium|leave|walk away|giant|\((?!1(?: adventure)?\))\d/i.test(String(label));
-                }
-              );
-              if (Object.keys(options).length > 0 && choices.length !== 1 || /hell (ruby|rubies|sapphire|hematite|amethyst|emerald)|giant vein/i.test(page2)) {
-                (0, import_kolmafia16.print)("No clear ordinary collection option at " + pos2 + ". Stopping. Options: " + JSON.stringify(options), "red");
-                return { v: { v: void 0 } };
-              }
-              if (!choices.length) return 0;
-              validate();
-              recordVein(log, room2.x, room2.y, () => {
-                submitted = true;
-                return (0, import_kolmafia16.runChoice)(Number(choices[0][0]));
-              });
-              return 1;
-            } finally {
-              (0, import_kolmafia16.visitUrl)("crimbo26.php?action=leave", false);
-              if (!submitted && ((0, import_kolmafia16.myTurncount)() !== turn || (0, import_kolmafia16.myAdventures)() !== adventures)) {
-                throw new Error("Unexpected vein opening or exit cost at " + pos2);
-              }
-              if ((0, import_kolmafia16.handlingChoice)() || (0, import_kolmafia16.currentRound)() > 0) throw new Error("Unexpected encounter at " + pos2);
-            }
-          }, _ret2;
-          for (var attempt = 0; attempt < 2; attempt++) {
-            _ret2 = _loop22();
-            if (_ret2 === 0) continue;
-            if (_ret2 === 1) break;
-            if (_ret2) return _ret2.v;
-          }
-          if (submitted) {
-            consecutiveEmpty = 0;
-          } else {
-            skippedVeins++;
-            if (args.list || skippedVeins <= 3) (0, import_kolmafia16.print)("Skipping " + pos2 + " after two empty choice lists.", "gray");
-            if (++consecutiveEmpty >= 10) {
-              (0, import_kolmafia16.print)("10 consecutive unavailable veins. Stopping to avoid repeated requests.", "red");
-              return 0;
-            }
-          }
-        }, _ret;
-        for (_iterator2.s(); !(_step2 = _iterator2.n()).done; ) {
-          _ret = _loop();
-          if (_ret === 0) break;
-          if (_ret) return _ret.v;
-        }
-      } catch (err) {
-        _iterator2.e(err);
-      } finally {
-        _iterator2.f();
-      }
-    });
-  } finally {
-    reportVeins(log);
-    if (skippedVeins) (0, import_kolmafia16.print)("Unavailable veins skipped: " + skippedVeins);
-    if (demons.length) (0, import_kolmafia16.print)("Neutral Sober Demon turns: " + completed + ". Checked " + checked + ", skipped or unavailable " + (demons.length - completed) + ".");
-    (0, import_kolmafia16.print)("Hell diamonds gained: " + ((0, import_kolmafia16.itemAmount)(diamond) - initial) + ". Turns spent: " + ((0, import_kolmafia16.myTurncount)() - start) + ".", "blue");
-  }
-}
-
-// src/actions/zones.ts
-var import_kolmafia17 = require("kolmafia");
-function _createForOfIteratorHelper12(r, t) {
-  var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
-  if (!e) {
-    if (Array.isArray(r) || (e = _unsupportedIterableToArray12(r)) || t && r && "number" == typeof r.length) {
-      e && (r = e);
-      var _n = 0, F = function F2() {
-      };
-      return { s: F, n: function n() {
-        return _n >= r.length ? { done: true } : { done: false, value: r[_n++] };
-      }, e: function e2(r2) {
-        throw r2;
-      }, f: F };
-    }
-    throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-  }
-  var o, a = true, i = false;
-  return { s: function s() {
-    e = e.call(r);
-  }, n: function n() {
-    var r2 = e.next();
-    return a = r2.done, r2;
-  }, e: function e2(r2) {
-    i = true, o = r2;
-  }, f: function f() {
-    try {
-      if (!a) {
-        var r2 = e.return;
-        if (null != r2 && (r2 = r2.call(e), Object(r2) !== r2)) throw TypeError("iterator result is not an object");
-      }
-    } finally {
-      if (i) throw o;
-    }
-  } };
-}
-function _unsupportedIterableToArray12(r, a) {
-  if (r) {
-    if ("string" == typeof r) return _arrayLikeToArray12(r, a);
-    var t = {}.toString.call(r).slice(8, -1);
-    return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray12(r, a) : void 0;
-  }
-}
-function _arrayLikeToArray12(r, a) {
-  (null == a || a > r.length) && (a = r.length);
-  for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
-  return n;
-}
 var DUMP_FILE = "crimbo26_poi_dump.tsv";
 function dumpRooms(labyrinth) {
   var lines = [
@@ -4508,7 +4204,7 @@ function dumpRooms(labyrinth) {
     "# used: you already did this POI",
     "id	x	y	element	exits	zone	poiType	poiName	gateTower	locked	used	image"
   ];
-  var _iterator = _createForOfIteratorHelper12(
+  var _iterator = _createForOfIteratorHelper11(
     labyrinth.sortedRooms()
   ), _step;
   try {
@@ -4535,9 +4231,9 @@ function dumpRooms(labyrinth) {
   } finally {
     _iterator.f();
   }
-  (0, import_kolmafia17.bufferToFile)(`${lines.join("\n")}
+  (0, import_kolmafia15.bufferToFile)(`${lines.join("\n")}
 `, DUMP_FILE);
-  (0, import_kolmafia17.print)(`Dumped ${labyrinth.rooms.size} rooms to ${DUMP_FILE}`, "blue");
+  (0, import_kolmafia15.print)(`Dumped ${labyrinth.rooms.size} rooms to ${DUMP_FILE}`, "blue");
 }
 
 // src/index.ts
@@ -4558,12 +4254,7 @@ function main() {
     readVeins(true);
     return;
   }
-  if (!args.diamonds && (args.stack || args.diamondvalue !== void 0)) {
-    throw new Error("stack and diamondvalue require diamonds.");
-  }
-  if (args.diamondvalue !== void 0 && !(Number.isFinite(args.diamondvalue) && args.diamondvalue > 0)) {
-    throw new Error("diamondvalue must be positive.");
-  }
+  if (!args.diamonds && args.stack) throw new Error("stack requires diamonds.");
   if (args.autores && (!args.visit || args.diamonds || args.scan || args.dump)) {
     throw new Error("Use autores only with visit for gem piles.");
   }
@@ -4575,10 +4266,7 @@ function main() {
   }
   if (args.diamonds) {
     if (args.scan || args.dump || args.minres !== void 0 || args.maxres || args.turns !== void 0 && !Number.isInteger(args.turns)) {
-      throw new Error("Use diamonds with list, visit, noburn, stack, demonprice, demonbuy, diamondvalue or whole-number turns.");
-    }
-    if (!Number.isSafeInteger(args.demonprice) || args.demonprice < 0) {
-      throw new Error("Use a nonnegative whole Meat value for demonprice.");
+      throw new Error("Use diamonds with list, visit, noburn, stack or whole-number turns.");
     }
     diamondVeins(labyrinth);
   } else if (args.scan) {
