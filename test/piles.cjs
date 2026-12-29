@@ -69,7 +69,7 @@ run('visit list');
 assert.equal(output.filter(([line])=>line.startsWith("Visiting")).length,4);
 assert(output.some(([line,c])=>line.startsWith("Skipping") && c==="blue"));
 assert.deepEqual(visits,[4,2,0,3]);assert.deepEqual(taken,visits);
-assert(logs.some(m=>m.includes("Unreachable piles skipped: 1")));
+assert(logs.some(m=>m.includes("Unreachable: 1 |")));
 run('visit minres=12');assert.deepEqual(taken,[4,2]);
 run('visit turns=2');assert.deepEqual(taken,[4,2]);
 run('visit element=hot minres=10');assert.deepEqual(visits,[]);
