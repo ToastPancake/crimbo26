@@ -1,7 +1,7 @@
 import { ELEMENT_COLORS } from "../gamedata/data";
 import {
   cliExecute, currentRound, handlingChoice, myAdventures, myFamiliar, myTurncount,
-  print, runChoice, useFamiliar, visitUrl,
+  Item, itemAmount, print, runChoice, useFamiliar, visitUrl,
 } from "kolmafia";
 import { args } from "../args";
 import { Labyrinth } from "../gamedata/labyrinth";
@@ -15,14 +15,35 @@ import { orderedTargets, printStop } from "./preview";
 import { resistance, ResistancePlanner } from "./resistance";
 
 export function visitPiles(map: Labyrinth, elements: Set<string>) {
-  const candidates = map.sortedRooms().filter((room) =>
-    elements.has(room.element) && isPile(map, room) &&
+  const candidates = map.matchingRooms((room) =>
+    room.poiType === 7 && elements.has(room.element) && isPile(map, room) &&
     !map.isUsed(room) && !map.isLocked(room)
   );
   const local = readRequirements();
   const cache = withShared(map, local, candidates);
   const rooms = orderedTargets(map, candidates, cache);
-  if (!args.visit || !rooms.length || reachedTurnLimit()) return;
+  if (!args.visit) return;
+  const start = myTurncount();
+  const gems = ["Hell ruby", "Hell sapphire", "Hell emerald", "Hell hematite", "Hell amethyst"]
+    .map(name => Item.get(name));
+  let amounts = gems.map(item => itemAmount(item));
+  const initial = amounts;
+  let examined = 0;
+  let collected = 0;
+  let skipped = 0;
+  function summary() {
+    print("Piles collected: " + collected + " | Unreachable: " + skipped +
+      " | Unavailable or unconfirmed: " + (examined - collected - skipped) +
+      " | Remaining (untried): " + (rooms.length - examined));
+    let total = 0;
+    gems.forEach((item, index) => {
+      const gained = itemAmount(item) - initial[index];
+      if (gained) print(item + ": " + gained);
+      total += gained;
+    });
+    print("Total gems: " + total + ". Turns spent: " + (myTurncount() - start) + ".", "blue");
+  }
+  if (!rooms.length || reachedTurnLimit()) return summary();
   ensureFree();
   const planner = args.autores ? new ResistancePlanner() : undefined;
   const original = myFamiliar();
@@ -33,17 +54,22 @@ export function visitPiles(map: Labyrinth, elements: Set<string>) {
       planner.wearAllRes();
     }
     let lastBurnCheck = -1;
-    let skipped = 0;
     for (const room of rooms) {
       if (reachedTurnLimit()) break;
       if (lastBurnCheck !== myTurncount()) {
         lastBurnCheck = myTurncount();
         burnExcessMp();
       }
-      if (visitRoom(map, room, local, cache, planner) === false) skipped++;
+      examined++;
+      if (visitRoom(map, room, local, cache, planner) === false) {
+        skipped++;
+      } else {
+        const next = gems.map(item => itemAmount(item));
+        if (next.some((n, index) => n > amounts[index])) collected++;
+        amounts = next;
+      }
       ensureFree();
     }
-    if (skipped) print("Unreachable piles skipped: " + skipped + ". Use list for details.");
   } finally {
     if (planner) {
       try {
@@ -52,6 +78,7 @@ export function visitPiles(map: Labyrinth, elements: Set<string>) {
         if (!cliExecute("outfit checkpoint")) print("Could not restore outfit.", "red");
       }
     }
+    summary();
   }
 }
 

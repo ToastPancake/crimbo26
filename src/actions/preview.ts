@@ -19,20 +19,23 @@ export function printStop(map: Labyrinth, room: Room, cache: Requirements, label
 }
 
 export function orderedTargets(map: Labyrinth, piles: Room[], cache: Requirements) {
-  const rank = (room: Room) => requirement(cache, pileKey(map, room));
-  // Group equal requirements by element and preserve distance order within ties.
-  piles.sort((a, b) => rank(b) - rank(a) || a.element.localeCompare(b.element));
+  // Compute expensive names and cache keys once per candidate, never inside the sort.
+  const ranked = piles.map(room => ({
+    room, rank: requirement(cache, pileKey(map, room)), distance: room.x ** 2 + room.y ** 2,
+  }));
+  ranked.sort((a, b) => b.rank - a.rank || a.room.element.localeCompare(b.room.element) ||
+    b.distance - a.distance);
   if (!args.visit) {
-    estimatePiles(map, piles, cache);
+    estimatePiles(map, ranked.map(entry => entry.room), cache);
     return [];
   }
   if (args.minres !== undefined) {
     const minimum = args.minres;
-    const selected = piles.filter((room) => rank(room) >= minimum);
+    const selected = ranked.filter(entry => entry.rank >= minimum).map(entry => entry.room);
     print("Matching gem piles: " + selected.length + " of " + piles.length);
     return selected;
   }
-  return piles;
+  return ranked.map(entry => entry.room);
 }
 
 function estimatePiles(map: Labyrinth, piles: Room[], cache: Requirements) {

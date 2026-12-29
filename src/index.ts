@@ -27,12 +27,7 @@ export function main(argString: string = "") {
     readVeins(true);
     return;
   }
-  if (!args.diamonds && (args.stack || args.diamondvalue !== undefined)) {
-    throw new Error("stack and diamondvalue require diamonds.");
-  }
-  if (args.diamondvalue !== undefined && !(Number.isFinite(args.diamondvalue) && args.diamondvalue > 0)) {
-    throw new Error("diamondvalue must be positive.");
-  }
+  if (!args.diamonds && args.stack) throw new Error("stack requires diamonds.");
   if (args.autores && (!args.visit || args.diamonds || args.scan || args.dump)) {
     throw new Error("Use autores only with visit for gem piles.");
   }
@@ -46,10 +41,7 @@ export function main(argString: string = "") {
   if (args.diamonds) {
     if (args.scan || args.dump || args.minres !== undefined || args.maxres ||
         (args.turns !== undefined && !Number.isInteger(args.turns))) {
-      throw new Error("Use diamonds with list, visit, noburn, stack, demonprice, demonbuy, diamondvalue or whole-number turns.");
-    }
-    if (!Number.isSafeInteger(args.demonprice) || args.demonprice < 0) {
-      throw new Error("Use a nonnegative whole Meat value for demonprice.");
+      throw new Error("Use diamonds with list, visit, noburn, stack or whole-number turns.");
     }
     diamondVeins(labyrinth);
   } else if (args.scan) {

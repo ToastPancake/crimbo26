@@ -4,14 +4,6 @@ export const args = Args.create(
   "crimbo_26",
   "Preview or collect elemental gem piles and Hell diamonds. Add visit to spend turns.",
   {
-    demonprice: Args.number({
-      help: "Maximum Meat per Sober Demon drink. Set to 0 to skip demons.",
-      default: 100,
-    }),
-    demonbuy: Args.boolean({
-      help: "Use this flag to tell the script to buy the needed item for the demon",
-      default: false,
-    }),
     turns: Args.number({
       help: "Turns to spend, eg 'turns=100'. Use a negative number to stop at that many adventures left instead, eg 'turns=-100'. Unlimited if not set",
     }),
@@ -23,12 +15,8 @@ export const args = Args.create(
       help: "Show logged diamond vein yields by gear and distance, without contacting the map.",
       setting: "",
     }),
-    diamondvalue: Args.number({
-      help: "Optional Meat per diamond for the demon vs vein comparison.",
-      setting: "",
-    }),
     diamonds: Args.flag({
-      help: "Try affordable neutral Sober Demons first, then ordinary neutral Gem Veins with a mining tool.",
+      help: "Mine ordinary neutral Gem Veins with a mining tool.",
       setting: "",
     }),
     element: Args.string({
@@ -40,7 +28,7 @@ export const args = Args.create(
       setting: "",
     }),
     fetch: Args.flag({
-      help: "Fill missing pile requirements or neutral demon drink requests from crimbo26.lib.co.nz for this run only.",
+      help: "Fill missing pile requirements from crimbo26.lib.co.nz for this run only.",
       setting: "",
     }),
     nofetch: Args.flag({

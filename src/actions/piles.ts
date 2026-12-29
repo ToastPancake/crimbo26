@@ -48,16 +48,15 @@ export function scanPiles(map: Labyrinth, elements: Set<string>) {
   let found = 0;
   let cached = 0;
   let unknown = 0;
-  const rooms = map.sortedRooms();
-  const piles = rooms.filter((room) => elements.has(room.element) && isPile(map, room));
+  const piles = map.matchingRooms(room => room.poiType === 7 && elements.has(room.element) && isPile(map, room));
   const unused = piles.filter((room) => !map.isUsed(room));
-  const available = unused.filter((room) => !map.isLocked(room));
+  const available = map.sortedRooms(unused.filter((room) => !map.isLocked(room)));
   const cache = withShared(map, local, available);
-  print("Map: " + rooms.length + " rooms, " + piles.length + " gem piles, " +
+  print("Map: " + map.rooms.size + " rooms, " + piles.length + " gem piles, " +
     (piles.length - unused.length) + " used, " + (unused.length - available.length) +
     " locked, " + available.length + " to check.");
   if (!piles.length) {
-    const examples = rooms.filter((room) => /gem|pile/i.test(map.poiName(room)))
+    const examples = map.matchingRooms((room) => /gem|pile/i.test(map.poiName(room)))
       .slice(0, 5).map((room) => room.poiType + " " + map.poiName(room));
     print("No gem piles recognized. Gem-related POIs: " + (examples.join(", ") || "none"), "red");
     return;

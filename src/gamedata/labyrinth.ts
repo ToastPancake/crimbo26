@@ -13,7 +13,7 @@ export class Labyrinth {
   readonly rooms: Map<number, Room> = new Map();
   private protos: { [id: string]: { n: string } } = {};
   private towers: { [id: string]: [number, number] } = {};
-  private used: number[] = [];
+  private used = new Set<number>();
   private seq = 0;
 
   load() {
@@ -62,7 +62,7 @@ export class Labyrinth {
 
       this.seq = json.seq;
       this.towers = json.towers ?? this.towers;
-      this.used = json.spent ?? this.used;
+      if (json.spent) this.used = new Set<number>(json.spent);
       more = json.more;
 
       bufferToFile(
@@ -72,9 +72,17 @@ export class Labyrinth {
     }
   }
 
-  sortedRooms(): Room[] {
+  matchingRooms(matches: (room: Room) => boolean): Room[] {
+    const rooms: Room[] = [];
+    this.rooms.forEach(room => {
+      if (matches(room)) rooms.push(room);
+    });
+    return rooms;
+  }
+
+  sortedRooms(rooms: Room[] = [...this.rooms.values()]): Room[] {
     const distance = (r: Room) => r.x * r.x + r.y * r.y;
-    return [...this.rooms.values()].sort((a, b) => distance(b) - distance(a));
+    return rooms.sort((a, b) => distance(b) - distance(a));
   }
 
   isDiamondVein(room: Room) {
@@ -114,7 +122,7 @@ export class Labyrinth {
   }
 
   isUsed(room: Room): boolean {
-    return this.used.includes(room.id);
+    return this.used.has(room.id);
   }
 
 }
