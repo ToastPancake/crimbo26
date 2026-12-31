@@ -2,6 +2,8 @@ import {
   equip,
   equippedAmount,
   equippedItem,
+  Familiar,
+  haveFamiliar,
   maximize,
   mpCost,
   myMp,
@@ -13,10 +15,23 @@ import { $effect, $effects, $item, $slot, have, maximizeCached } from "libram";
 
 import { ELEMENTS } from "../gamedata/data";
 
-// -tie speeds up the maximizer
-const MAXIMIZE_SWITCHES =
-  "+switch left-hand man, +switch Exotic Parrot, +switch Cooler Yeti, +switch Mu, +switch Gross Prophet, -tie";
-const ALL_RES_MAXIMIZE = `all res, ${MAXIMIZE_SWITCHES}`;
+const BASE_FAMILIARS = ["left-hand man", "Exotic Parrot", "Cooler Yeti", "Mu", "Gross Prophet"];
+const SOULS: Record<string, string[]> = {
+  "Flame-Broiled Soul": ["cold", "spooky"],
+  "Flash-Frozen Soul": ["stench", "sleaze"],
+  "Bile-Drowned Soul": ["hot", "spooky"],
+  "Oblivion-Haunted Soul": ["cold", "sleaze"],
+  "Lard-Bound Soul": ["hot", "stench"],
+};
+
+function resistanceObjective(element?: string): string {
+  const souls = Object.keys(SOULS).filter(name =>
+    (!element || SOULS[name].includes(element)) && haveFamiliar(Familiar.get(name))
+  );
+  const switches = BASE_FAMILIARS.concat(souls).map(name => "+switch " + name);
+  return [element ? element + " Resistance" : "all res", ...switches, "-tie"].join(", ");
+}
+
 const RESIST_BUFFS = $effects`Elemental Saucesphere, Astral Shell, Scariersauce, Scarysauce`;
 
 function wear(expr: string, element: string, target: number) {
@@ -38,7 +53,7 @@ export class ResistancePlanner {
   private bestSpecialized: Map<string, number> = new Map();
 
   wearAllRes() {
-    maximizeCached([ALL_RES_MAXIMIZE]);
+    maximizeCached([resistanceObjective()]);
     this.readAllRes();
   }
 
@@ -57,7 +72,7 @@ export class ResistancePlanner {
     const allRes = this.allResOutfit.get(element) ?? 0;
 
     if (allRes >= needed) {
-      wear(ALL_RES_MAXIMIZE, element, allRes);
+      wear(resistanceObjective(), element, allRes);
       this.readAllRes();
     }
 
@@ -92,7 +107,7 @@ function castableResist(element: string): number {
 }
 
 function specialize(element: string, needed: number): number {
-  wear(`${element} Resistance, ${MAXIMIZE_SWITCHES}`, element, needed);
+  wear(resistanceObjective(element), element, needed);
 
   for (const effect of RESIST_BUFFS) {
     if (resistance(element) >= needed) {

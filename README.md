@@ -10,7 +10,7 @@ git checkout ToastPancake/crimbo26 release
 
 - `crimbohell list element=cold,sleaze` selects multiple elements. The filter works with scans, previews and visits. Choose hot, cold, spooky, stench or sleaze in any case. Omit it for all five. Diamonds have their own command.
 - `crimbohell visit` rechecks current resistance before each known pile and skips any shortfall. With `autores` it tries to reach the threshold first. Unknown piles are attempted last unless you specify `minres`.
-- `crimbohell visit autores minres=10 turns=3` tries upstream's resistance maximizer. It may change familiars and equipment and cast resistance skills. It attempts to restore your familiar and outfit on exit. Buffs and MP costs persist. Without `autores`, prepare your resistances manually.
+- `crimbohell visit autores minres=10 turns=3` uses KoLmafia’s resistance maximizer. General searches consider all five Crimbo Souls you own. Single-element searches consider only owned Souls that boost the requested resistance, alongside the existing familiar choices. It may change familiars and equipment and cast resistance skills. It attempts to restore your familiar and outfit on exit. Buffs and MP costs persist. Without `autores`, prepare your resistances manually.
 - `crimbohell fetch list` supplements local data from https://crimbo26.lib.co.nz/piles.json if more than two matching requirements are missing. Shared values can affect selection and estimates for this run only. Local measurements take precedence. `nofetch` overrides `fetch`. Leave out `fetch` when scanning to measure every missing requirement locally.
 - Collection tries higher known requirements first, grouping ties by element and then distance. Visits save newly observed thresholds. Unknowns come last.
 

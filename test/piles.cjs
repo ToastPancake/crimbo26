@@ -97,4 +97,45 @@ obj.numericModifier = () => 0;
 assert.throws(() => run("visit autores minres=12 turns=1 noburn"), /maximizer interrupted/);
 assert.deepEqual(taken, []);
 assert.deepEqual(commands, ["checkpoint", "outfit checkpoint"]);
+// Exercise the actual maximizer expressions for all five elements.
+const pairs = {
+  hot: ["Bile-Drowned Soul", "Lard-Bound Soul"],
+  cold: ["Flame-Broiled Soul", "Oblivion-Haunted Soul"],
+  spooky: ["Bile-Drowned Soul", "Flame-Broiled Soul"],
+  stench: ["Flash-Frozen Soul", "Lard-Bound Soul"],
+  sleaze: ["Flash-Frozen Soul", "Oblivion-Haunted Soul"],
+};
+const owned = new Set(Object.values(pairs).flat());
+obj.Stat = obj.Item = obj.Familiar = class {
+  static get(value) { return value; }
+  static all() { return []; }
+};
+obj.haveEffect = () => 1;
+obj.haveFamiliar = fam => owned.has(fam);
+const priorCache = files["crimbo26_resistance.json"];
+files["crimbo26_resistance.json"] = JSON.stringify({
+  ...JSON.parse(files["crimbo26_resistance.json"]), "3,0 Pile of Sleaze Gems": 8,
+});
+function checkSwitches(element) {
+  const expressions = [];
+  obj.numericModifier = () => expressions.length >= 2 ? 30 : 0;
+  obj.maximize = expr => { expressions.push(expr); return true; };
+  run("visit autores noburn turns=1 element=" + element);
+  assert.equal(taken.length, 1);
+  assert.equal(expressions.length, 2);
+  for (const [index, objective] of ["all res", element + " Resistance"].entries()) {
+    const souls = index ? pairs[element].filter(name => owned.has(name)) : [...owned];
+    const parts = expressions[index].split(", ");
+    assert.deepEqual([...parts.slice(0, 6), ...parts.slice(6, -1).sort(), parts.at(-1)], [
+      objective, "+switch left-hand man", "+switch Exotic Parrot", "+switch Cooler Yeti",
+      "+switch Mu", "+switch Gross Prophet", ...souls.sort().map(name => "+switch " + name), "-tie",
+    ]);
+  }
+}
+for (const element of Object.keys(pairs)) checkSwitches(element);
+owned.delete("Bile-Drowned Soul");
+checkSwitches("hot");
+owned.clear();
+checkSwitches("cold");
+files["crimbo26_resistance.json"] = priorCache;
 charge=true;assert.throws(()=>run('scan'),/count changed/);
