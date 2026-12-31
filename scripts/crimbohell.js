@@ -3650,18 +3650,6 @@ function _createForOfIteratorHelper8(r, t) {
     }
   } };
 }
-function _unsupportedIterableToArray8(r, a) {
-  if (r) {
-    if ("string" == typeof r) return _arrayLikeToArray8(r, a);
-    var t = {}.toString.call(r).slice(8, -1);
-    return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray8(r, a) : void 0;
-  }
-}
-function _arrayLikeToArray8(r, a) {
-  (null == a || a > r.length) && (a = r.length);
-  for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
-  return n;
-}
 function _classCallCheck6(a, o) {
   if (!{}.isPrototypeOf.call(o.prototype, a)) throw new TypeError("Cannot call a class as a function");
 }
@@ -3686,8 +3674,48 @@ function _toPrimitive8(t, e) {
   for (var i, o, r = _toPrimitive8.call, n = "undefined" != typeof Symbol && null != (i = t[Symbol.toPrimitive]), f = n ? 1 : 2; f--; ) if ((n || "function" == typeof (i = "string" === e == !f ? t.valueOf : t.toString)) && ("object" != typeof (o = n ? r.call(i, t, e || "default") : r.call(i, t)) && "function" != typeof o || !o)) return o;
   throw new TypeError(n ? "@@toPrimitive must return a primitive value." : "Cannot convert object to primitive value");
 }
-var MAXIMIZE_SWITCHES = "+switch left-hand man, +switch Exotic Parrot, +switch Cooler Yeti, +switch Mu, +switch Gross Prophet, -tie";
-var ALL_RES_MAXIMIZE = `all res, ${MAXIMIZE_SWITCHES}`;
+function _toConsumableArray6(r) {
+  var a = _iterableToArray6(r);
+  return a === r ? _arrayLikeToArray8(r) : a || _unsupportedIterableToArray8(r) || _nonIterableSpread6();
+}
+function _nonIterableSpread6() {
+  throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+}
+function _unsupportedIterableToArray8(r, a) {
+  if (r) {
+    if ("string" == typeof r) return _arrayLikeToArray8(r, a);
+    var t = {}.toString.call(r).slice(8, -1);
+    return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray8(r, a) : void 0;
+  }
+}
+function _iterableToArray6(r) {
+  var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+  if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r;
+  if (null != e) {
+    for (var t, o = [], a = e.call(r); !(t = a.next()).done; ) o.push(t.value);
+    return o;
+  }
+}
+function _arrayLikeToArray8(r, a) {
+  (null == a || a > r.length) && (a = r.length);
+  for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
+  return n;
+}
+var BASE_FAMILIARS = ["left-hand man", "Exotic Parrot", "Cooler Yeti", "Mu", "Gross Prophet"];
+var SOULS = {
+  "Flame-Broiled Soul": ["cold", "spooky"],
+  "Flash-Frozen Soul": ["stench", "sleaze"],
+  "Bile-Drowned Soul": ["hot", "spooky"],
+  "Oblivion-Haunted Soul": ["cold", "sleaze"],
+  "Lard-Bound Soul": ["hot", "stench"]
+};
+function resistanceObjective(element) {
+  var souls = Object.keys(SOULS).filter(
+    (name) => (!element || SOULS[name].includes(element)) && (0, import_kolmafia12.haveFamiliar)(import_kolmafia12.Familiar.get(name))
+  );
+  var switches = BASE_FAMILIARS.concat(souls).map((name) => "+switch " + name);
+  return [element ? element + " Resistance" : "all res"].concat(_toConsumableArray6(switches), ["-tie"]).join(", ");
+}
 var RESIST_BUFFS = $effects`Elemental Saucesphere, Astral Shell, Scariersauce, Scarysauce`;
 function wear(expr, element, target) {
   maximizeCached([expr]);
@@ -3713,7 +3741,7 @@ var ResistancePlanner = /* @__PURE__ */ (function() {
     );
   }
   return _createClass6(ResistancePlanner2, [{ key: "wearAllRes", value: function wearAllRes() {
-    maximizeCached([ALL_RES_MAXIMIZE]);
+    maximizeCached([resistanceObjective()]);
     this.readAllRes();
   } }, { key: "mightReach", value: function mightReach(element, needed) {
     return (this.allResOutfit.get(element) ?? 0) >= needed || (this.bestSpecialized.get(element) ?? Infinity) >= needed;
@@ -3723,7 +3751,7 @@ var ResistancePlanner = /* @__PURE__ */ (function() {
     }
     var allRes = this.allResOutfit.get(element) ?? 0;
     if (allRes >= needed) {
-      wear(ALL_RES_MAXIMIZE, element, allRes);
+      wear(resistanceObjective(), element, allRes);
       this.readAllRes();
     }
     if (resistance(element) < needed && (this.bestSpecialized.get(element) ?? Infinity) >= needed) {
@@ -3756,7 +3784,7 @@ function castableResist(element) {
   );
 }
 function specialize(element, needed) {
-  wear(`${element} Resistance, ${MAXIMIZE_SWITCHES}`, element, needed);
+  wear(resistanceObjective(element), element, needed);
   var _iterator2 = _createForOfIteratorHelper8(
     RESIST_BUFFS
   ), _step2;
